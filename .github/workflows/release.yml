@@ -46,7 +46,7 @@ jobs:
           $pkg = "package/大肥鱼工具箱"
           New-Item -ItemType Directory -Force "$pkg/vendor/bin" | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/dafeiyu-toolbox.exe" $pkg/
-          if (Test-Item "target/${{ matrix.target }}/release/WebView2Loader.dll") {
+          if (Test-Path "target/${{ matrix.target }}/release/WebView2Loader.dll") {
             Copy-Item "target/${{ matrix.target }}/release/WebView2Loader.dll" $pkg/
           }
           # 引擎由用户按 README 放置（仓库不分发 yt-dlp / ffmpeg 二进制）
