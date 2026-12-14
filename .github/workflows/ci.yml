@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: 缓存 cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: 格式检查
+        run: cargo fmt --all --check
+
+      - name: 编译检查
+        run: cargo check --workspace
+
+      - name: 单元测试
+        run: cargo test -p dafeiyu-core
+
+      - name: Release 构建
+        run: cargo build --release -p dafeiyu-toolbox
+
+      - name: 收集产物（含 WebView2Loader.dll）
+        shell: pwsh
+        run: |
+          $out = "artifact"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item target/release/dafeiyu-toolbox.exe $out/
+          if (Test-Path target/release/WebView2Loader.dll) {
+            Copy-Item target/release/WebView2Loader.dll $out/
+          }
+          # 引擎占位说明：CI 产物不含 yt-dlp / ffmpeg（许可证与体积原因），发布时另行放置
+          "请把 yt-dlp.exe / ffmpeg.exe 放到本目录的 vendor\bin\ 下后分发。" |
+            Out-File "$out/README-引擎说明.txt" -Encoding utf8
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dafeiyu-toolbox-${{ matrix.os }}
+          path: artifact/
