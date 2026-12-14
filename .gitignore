@@ -1,0 +1,36 @@
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
+
+# 本机构建链（含 zig-cc 编译产物与本地链接配置；config-example.toml 是模板，保留）
+.cargo/config.toml
+tools/bin/*.exe
+tools/bin/*.dll
+tools/bin/*.pdb
+
+# 发布产物（含随包引擎，仓库不分发二进制）
+/dist/
+
+# Electron 旧版交接文档（内部工程资料）
+HANDOFF-*.md
+
+# 环境与密钥
+.env
+.env.*
+*.pem
+*cookie*.txt
+login.json
+
+# IDE / 系统缓存
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store
+
+# tauri 构建生成的 schema 快照
+src-tauri/gen/
+
+# workflows 暂存（待 token 有 workflow 权限后推送）
+.github-staging/
