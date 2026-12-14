@@ -32,5 +32,3 @@ Thumbs.db
 # tauri 构建生成的 schema 快照
 src-tauri/gen/
 
-# workflows 暂存（待 token 有 workflow 权限后推送）
-.github-staging/
