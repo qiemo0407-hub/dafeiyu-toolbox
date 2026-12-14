@@ -1,0 +1,17 @@
+# 本机构建链配置示例（复制为本目录下的 config.toml 后生效）。
+#
+# 背景：本机 GNU 工具链有缺陷——
+#   1) x86_64-pc-windows-gnu 的 GNU ld 2.44 处理 rustc 内嵌导入库成员时 .idata 组装有 bug
+#      （大模块链接崩溃）；且本机无 windres（tauri-winres 无法编译资源）。
+#   2) rust-lld 的 GNU 驱动在部分依赖布局下会产出损坏的导入表（见 tools/bin/zig-cc.rs
+#      的自检与 GNU ld 兜底逻辑）。
+#
+# 常规环境（官方 Rust 工具链 + 正常 mingw）**不需要**本文件，直接 `cargo build` 即可。
+# 只有在遇到同类链接问题时，才参照以下方式把链接器换成包装后的 rust-lld。
+#
+# 用法：
+#   1. rustc -O -o zig-cc.exe tools/bin/zig-cc.rs
+#   2. 把本文件复制为 .cargo/config.toml，并把 linker 路径改为你编译出的 zig-cc.exe
+#
+# [target.x86_64-pc-windows-gnu]
+# linker = "C:\\path\\to\\zig-cc.exe"
