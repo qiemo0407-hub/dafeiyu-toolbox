@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>大肥鱼工具箱 2.5.0</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- 左侧导航 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-icon" src="assets/AppIcon.png" alt="">
+        <div class="brand-text">
+          <div class="brand-name">大肥鱼工具箱</div>
+          <div class="brand-ver">v2.5.0 · Windows</div>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">工具</div>
+        <button class="nav-item active" data-page="home">
+          <span class="nav-ico">🏠</span> 首页
+        </button>
+        <button class="nav-item" data-page="parse">
+          <span class="nav-ico">🔗</span> 视频解析
+        </button>
+        <button class="nav-item" data-page="uploader">
+          <span class="nav-ico">👤</span> UP 主批量
+        </button>
+        <button class="nav-item" data-page="extract">
+          <span class="nav-ico">🎵</span> 音频提取
+        </button>
+        <button class="nav-item" data-page="unlock">
+          <span class="nav-ico">🔓</span> 音频解锁
+        </button>
+        <button class="nav-item" data-page="convert">
+          <span class="nav-ico">🔄</span> 格式转换
+        </button>
+        <button class="nav-item" data-page="bpm">
+          <span class="nav-ico">🥁</span> BPM 测速
+        </button>
+        <button class="nav-item" data-page="mix">
+          <span class="nav-ico">🎚️</span> 混音助手
+        </button>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button id="login-btn" class="login-btn">扫码登录 B 站</button>
+        <div id="login-hint" class="login-hint">登录后可下 1080P / 4K</div>
+        <div id="login-user" class="login-user" hidden></div>
+        <button id="settings-btn" class="side-link">⚙️ 设置</button>
+        <button id="open-dir-btn" class="side-link">📂 下载目录</button>
+      </div>
+    </aside>
+
+    <!-- 主内容 -->
+    <main class="content">
+      <header class="page-head">
+        <div>
+          <h1 id="page-title">首页</h1>
+          <p id="page-subtitle">全本地 · 开箱即用</p>
+        </div>
+        <div id="page-badge" class="page-badge">✓ 下载引擎就绪</div>
+      </header>
+
+      <!-- ============ 首页 ============ -->
+      <section class="page" id="page-home">
+        <div class="hero card-img">
+          <img class="hero-bg" src="assets/hero.jpg" alt="">
+          <div class="hero-content">
+            <div class="hero-badge">✨ 大肥鱼工具箱 2.5.0 · 开箱即用</div>
+            <h2 class="hero-title">把视频素材装进本地</h2>
+            <p class="hero-desc">
+              B站视频下载、音轨提取、格式转换、BPM 测速，引擎随包内置，
+              全程本机运行。
+            </p>
+            <div class="hero-actions">
+              <button class="btn-primary" data-goto="parse">🔗 视频解析</button>
+              <button class="btn-ghost" data-goto="convert">🔄 格式转换</button>
+              <button class="btn-ghost" data-goto="bpm">🥁 测 BPM</button>
+              <button class="btn-ghost" data-goto="mix">🎚 混音助手</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="home-grid">
+          <button class="home-card" data-goto="parse">
+            <span class="home-ico">🔗</span>
+            <span class="home-name">视频解析</span>
+            <span class="home-desc">B站粘贴即下，最高 8K，自动合并音画</span>
+          </button>
+          <button class="home-card" data-goto="extract">
+            <span class="home-ico">🎵</span>
+            <span class="home-name">音频提取</span>
+            <span class="home-desc">从本地视频扒音轨，m4a 直拷无损</span>
+          </button>
+          <button class="home-card" data-goto="unlock">
+            <span class="home-ico">🔓</span>
+            <span class="home-name">音频解锁</span>
+            <span class="home-desc">网易云 .ncm 一键解回 MP3 / FLAC</span>
+          </button>
+          <button class="home-card" data-goto="convert">
+            <span class="home-ico">🔄</span>
+            <span class="home-name">格式转换</span>
+            <span class="home-desc">音频 / 图片批量互转，全程本地</span>
+          </button>
+          <button class="home-card" data-goto="bpm">
+            <span class="home-ico">🥁</span>
+            <span class="home-name">BPM 测速</span>
+            <span class="home-desc">自动检测曲速，支持手动打点校准</span>
+          </button>
+          <button class="home-card" data-goto="mix">
+            <span class="home-ico">🎚️</span>
+            <span class="home-name">混音助手</span>
+            <span class="home-desc">按曲速算延迟、混响、压缩、预延迟</span>
+          </button>
+        </div>
+
+        <div class="panel card home-tips">
+          <div class="mix-k" style="margin-bottom:10px">💡 小贴士</div>
+          <ul class="tips-list">
+            <li>引擎（yt-dlp + ffmpeg）随包内置，不用另装任何东西</li>
+            <li>B 站分享文案可以整段粘贴，自动识别出链接；支持 BV 号、av 号、b23.tv 短链</li>
+            <li>扫码登录后可下载 1080P / 4K / 8K 画质</li>
+            <li>所有处理都在本机完成，不会上传任何数据</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============ 视频下载 ============ -->
+      <!-- ============ 视频解析（B 站） ============ -->
+      <section class="page" id="page-parse" hidden>
+        <div class="dl-layout">
+          <div class="dl-main">
+            <!-- B站解析面板 -->
+            <div id="bili-panel" class="plat-panel">
+              <!-- 链接输入 -->
+              <div class="input-row">
+                <input id="url-input" type="text" placeholder="粘贴 B 站视频链接 / BV 号 / av 号，或分享文案" spellcheck="false">
+                <button id="probe-btn" class="btn-primary">解析</button>
+                <button id="batch-toggle" class="btn-ghost" type="button">批量</button>
+              </div>
+              <!-- 批量解析模式 -->
+              <div id="batch-panel" class="batch-panel" hidden>
+                <textarea id="batch-input" class="batch-input" rows="5" placeholder="每行一条 B 站链接 / BV 号 / av 号，可一次解析多条" spellcheck="false"></textarea>
+                <div class="batch-actions">
+                  <button id="batch-probe-btn" class="btn-primary">批量解析</button>
+                  <button id="batch-download-btn" class="btn-ghost" disabled>全部加入队列</button>
+                  <label class="batch-check"><input type="checkbox" id="batch-whole-collection"> 检测到合集时下整个合集</label>
+                  <label class="batch-check"><input type="checkbox" id="batch-all-pages"> 分P视频下载全部 P（默认仅第 1 P）</label>
+                  <span id="batch-count" class="batch-count"></span>
+                </div>
+                <div id="batch-list" class="batch-list"></div>
+              </div>
+              <div id="probe-msg" class="probe-msg" hidden></div>
+
+              <!-- 下载模式 -->
+              <div class="mode-row">
+                <button class="mode-card active" id="mode-video">
+                  <div class="mode-title">🎬 下载视频</div>
+                  <div class="mode-sub">MP4 · 画面 + 声音</div>
+                </button>
+                <button class="mode-card" id="mode-audio">
+                  <div class="mode-title">🎧 只要音频</div>
+                  <div class="mode-sub">m4a / mp3 / wav</div>
+                </button>
+              </div>
+
+              <!-- 音频格式选择（仅音频模式） -->
+              <div id="audio-fmt-row" class="audio-fmt-row" hidden>
+                <button class="fmt-pill active" data-fmt="m4a">M4A<small>优先直拷</small></button>
+                <button class="fmt-pill" data-fmt="original">原始音频<small>不重编码</small></button>
+                <button class="fmt-pill" data-fmt="mp3">MP3<small>320k</small></button>
+                <button class="fmt-pill" data-fmt="wav">WAV<small>PCM</small></button>
+              </div>
+
+              <!-- 视频信息卡 -->
+              <div id="info-card" class="info-card" hidden>
+                <div class="info-thumb-wrap">
+                  <img id="info-thumb" class="info-thumb" src="" alt="">
+                  <div class="info-duration" id="info-duration">--:--</div>
+                </div>
+                <div class="info-body">
+                  <div class="info-title" id="info-title"></div>
+                  <div class="info-meta" id="info-meta"></div>
+                  <div id="playlist-hint" class="playlist-hint" hidden></div>
+                </div>
+              </div>
+
+              <!-- 画质选择 -->
+              <div id="quality-card" class="quality-card" hidden>
+                <div class="quality-head">
+                  <span>画质</span>
+                  <span id="quality-size" class="quality-size"></span>
+                </div>
+                <div class="quality-row">
+                  <select id="quality-select"></select>
+                  <label class="cookie-toggle">
+                    <input type="checkbox" id="use-cookies">
+                    <span>带上浏览器登录</span>
+                  </label>
+                </div>
+                <div class="cookie-browser-row" id="cookie-browser-row" hidden>
+                  <span>从哪个浏览器读：</span>
+                  <select id="cookie-browser">
+                    <option value="chrome">Chrome</option>
+                    <option value="edge">Edge</option>
+                    <option value="firefox">Firefox</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- 合集下载选项：当解析的视频属于某个合集时出现 -->
+              <div id="collection-option" class="collection-option" hidden>
+                <label class="cookie-toggle">
+                  <input type="checkbox" id="download-collection" checked>
+                  <span id="collection-option-text">下载整个合集</span>
+                </label>
+              </div>
+
+              <!-- 分P下载选项：分P视频默认只下第 1 P -->
+              <div id="multipage-option" class="collection-option" hidden>
+                <label class="cookie-toggle">
+                  <input type="checkbox" id="download-all-pages">
+                  <span id="multipage-option-text">下载全部分P</span>
+                </label>
+              </div>
+
+              <button id="download-btn" class="btn-primary btn-big" disabled>加入下载队列</button>
+            </div>
+          </div>
+
+          <!-- 任务面板（B 站） -->
+          <div class="dl-side card">
+            <div class="side-head">
+              <h3>下载任务</h3>
+              <button id="clear-tasks-btn" class="btn-mini">清理已完成</button>
+            </div>
+            <div id="task-list" class="task-list">
+              <div class="empty">
+                <div class="empty-ico">📥</div>
+                <div>还没有下载任务</div>
+                <div class="empty-steps">1 粘贴链接 → 2 点解析 → 3 加入队列</div>
+              </div>
+            </div>
+            <div class="recent">
+              <div class="side-head">
+                <h3>最近下载</h3>
+                <button id="open-folder-btn" class="btn-mini">打开文件夹</button>
+              </div>
+              <div id="recent-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-uploader" hidden>
+        <div class="dl-layout">
+          <div class="dl-main">
+            <div class="plat-panel">
+              <!-- UP 主链接输入 -->
+              <div class="input-row">
+                <input id="up-input" type="text" placeholder="粘贴 UP 主页链接（space.bilibili.com/数字ID）或纯数字 UID" spellcheck="false">
+                <button id="up-list-btn" class="btn-primary">列出视频</button>
+              </div>
+
+              <!-- 加载范围 -->
+              <div class="opt-row">
+                <span>首次加载：</span>
+                <select id="up-limit">
+                  <option value="25">前 25 条（更快）</option>
+                  <option value="50">前 50 条</option>
+                  <option value="100">前 100 条</option>
+                  <option value="0" selected>全部投稿</option>
+                </select>
+                <span id="up-count" class="dir-label"></span>
+              </div>
+
+              <div id="up-msg" class="probe-msg" hidden></div>
+
+              <!-- 视频列表 -->
+              <div class="panel card" id="up-list-panel" hidden>
+                <div class="side-head">
+                  <h3 id="up-uploader-name">视频列表</h3>
+                  <div>
+                    <button id="up-check-all" class="btn-mini">全选</button>
+                    <button id="up-check-none" class="btn-mini">全不选</button>
+                    <button id="up-check-recent" class="btn-mini">只选最近 10 条</button>
+                  </div>
+                </div>
+                <div id="up-list" class="task-list up-video-list"></div>
+                <div class="opt-row">
+                  <span>下载内容：</span>
+                  <button class="mode-pill active" id="up-mode-video">🎬 下载视频</button>
+                  <button class="mode-pill" id="up-mode-audio">🎧 只要音频</button>
+                </div>
+                <div class="audio-fmt-row up-fmt-row" hidden>
+                  <button class="fmt-pill active" data-ufmt="m4a">M4A<small>优先直拷</small></button>
+                  <button class="fmt-pill" data-ufmt="original">原始音频<small>不重编码</small></button>
+                  <button class="fmt-pill" data-ufmt="mp3">MP3<small>320k</small></button>
+                  <button class="fmt-pill" data-ufmt="wav">WAV<small>PCM</small></button>
+                </div>
+                <button id="up-download-btn" class="btn-primary btn-big" disabled>下载选中的 0 条视频</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 任务面板（独立于视频解析页，监听同一事件源） -->
+          <div class="dl-side card">
+            <div class="side-head">
+              <h3>下载任务</h3>
+              <button id="up-clear-tasks-btn" class="btn-mini">清理已完成</button>
+            </div>
+            <div id="up-task-list" class="task-list">
+              <div class="empty">
+                <div class="empty-ico">📥</div>
+                <div>还没有下载任务</div>
+                <div class="empty-steps">1 粘贴 UP 主页 → 2 勾选视频 → 3 加入队列</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-extract" hidden>
+        <div class="panel card">
+          <div class="panel-head">
+            <h3>提取格式</h3>
+          </div>
+          <div class="audio-fmt-row extract-fmt">
+            <button class="fmt-pill active" data-xfmt="m4a">M4A<small>直拷 · 秒出</small></button>
+            <button class="fmt-pill" data-xfmt="mp3">MP3<small>320k</small></button>
+            <button class="fmt-pill" data-xfmt="wav">WAV<small>无损</small></button>
+          </div>
+          <div class="opt-row">
+            <label class="radio">
+              <input type="radio" name="ex-out" value="same" checked>
+              <span>输出到源文件同目录</span>
+            </label>
+            <label class="radio">
+              <input type="radio" name="ex-out" value="custom">
+              <span>输出到指定目录</span>
+            </label>
+            <button id="ex-dir-btn" class="btn-mini" hidden>选择目录</button>
+            <span id="ex-dir-label" class="dir-label" hidden></span>
+          </div>
+        </div>
+
+        <div class="panel card">
+          <div class="drop-zone" id="ex-drop">
+            <div class="empty-ico">🎵</div>
+            <div>把视频 / 音频文件拖到这里，或</div>
+            <button id="ex-add-btn" class="btn-primary">选择文件</button>
+            <div class="drop-hint">支持 mp4 / mkv / mov / flv / m4a / mp3 / flac 等常见格式</div>
+          </div>
+          <div id="ex-queue" class="file-queue"></div>
+          <button id="ex-start-btn" class="btn-primary btn-big" disabled>开始提取</button>
+        </div>
+
+        <div class="panel card" id="ex-jobs-panel" hidden>
+          <div class="side-head">
+            <h3>提取任务</h3>
+            <button id="ex-clear-btn" class="btn-mini">清理已完成</button>
+          </div>
+          <div id="ex-job-list" class="task-list"></div>
+        </div>
+      </section>
+
+      <!-- ============ 格式转换 ============ -->
+      <section class="page" id="page-convert" hidden>
+        <div class="panel card">
+          <div class="panel-head"><h3>转换类型</h3></div>
+          <div class="mode-row">
+            <button class="mode-card active" id="cv-audio">
+              <div class="mode-title">🎧 音频转换</div>
+              <div class="mode-sub">mp3 / m4a / wav / flac</div>
+            </button>
+            <button class="mode-card" id="cv-image">
+              <div class="mode-title">🖼 图片转换</div>
+              <div class="mode-sub">png / jpg / webp</div>
+            </button>
+          </div>
+          <div class="opt-row">
+            <span>输出格式：</span>
+            <select id="cv-out-format"></select>
+            <span class="dir-label" id="cv-count-label"></span>
+            <button id="cv-dir-btn" class="btn-mini">输出目录</button>
+            <span id="cv-dir-label" class="dir-label"></span>
+          </div>
+          <p class="panel-note">文档转换（PDF/DOCX）暂未在 Windows 版提供。图片/音频转换全部本地完成，不上传。</p>
+        </div>
+
+        <div class="panel card">
+          <div class="drop-zone" id="cv-drop">
+            <div class="empty-ico">🔄</div>
+            <div>把待转换的文件拖到这里，或</div>
+            <button id="cv-add-btn" class="btn-primary">选择文件</button>
+          </div>
+          <div id="cv-queue" class="file-queue"></div>
+          <button id="cv-start-btn" class="btn-primary btn-big" disabled>开始转换</button>
+        </div>
+
+        <div class="panel card" id="cv-jobs-panel" hidden>
+          <div class="side-head">
+            <h3>转换任务</h3>
+            <button id="cv-clear-btn" class="btn-mini">清理已完成</button>
+          </div>
+          <div id="cv-job-list" class="task-list"></div>
+        </div>
+      </section>
+
+      <!-- ============ 音频解锁（网易云 NCM） ============ -->
+      <section class="page" id="page-unlock" hidden>
+        <div class="panel card">
+          <div class="panel-head">
+            <h3>解锁选项</h3>
+          </div>
+          <div class="opt-row">
+            <label class="radio">
+              <input type="radio" name="ul-out" value="same" checked>
+              <span>输出到源文件同目录</span>
+            </label>
+            <label class="radio">
+              <input type="radio" name="ul-out" value="custom">
+              <span>输出到指定目录</span>
+            </label>
+            <button id="ul-dir-btn" class="btn-mini" hidden>选择目录</button>
+            <span id="ul-dir-label" class="dir-label" hidden></span>
+          </div>
+          <div class="opt-row">
+            <label class="radio"><input type="checkbox" id="ul-rename-meta" checked> <span>按歌曲元数据重命名（歌名 - 歌手）</span></label>
+            <label class="radio"><input type="checkbox" id="ul-export-cover"> <span>同时导出封面图</span></label>
+          </div>
+          <p class="panel-note">把网易云下载的 .ncm 解回 MP3 / FLAC。全程本机完成，不会访问网络，原文件保持不变。</p>
+        </div>
+
+        <div class="panel card">
+          <div class="drop-zone" id="ul-drop">
+            <div class="empty-ico">🔓</div>
+            <div>把 .ncm 文件拖到这里，或</div>
+            <button id="ul-add-btn" class="btn-primary">选择文件</button>
+            <div class="drop-hint">支持网易云加密音频 .ncm，按元数据自动识别 MP3 / FLAC</div>
+          </div>
+          <div id="ul-queue" class="file-queue"></div>
+          <button id="ul-start-btn" class="btn-primary btn-big" disabled>开始解锁</button>
+        </div>
+
+        <div class="panel card" id="ul-jobs-panel" hidden>
+          <div class="side-head">
+            <h3>解锁任务</h3>
+            <button id="ul-clear-btn" class="btn-mini">清理已完成</button>
+          </div>
+          <div id="ul-job-list" class="task-list"></div>
+        </div>
+      </section>
+
+      <!-- ============ BPM ============ -->
+      <section class="page" id="page-bpm" hidden>
+        <div class="bpm-layout">
+          <div class="panel card">
+            <div class="drop-zone small" id="bpm-drop">
+              <div class="empty-ico">🥁</div>
+              <div>把音频 / 视频文件拖进来测 BPM，或</div>
+              <button id="bpm-add-btn" class="btn-primary">选择文件</button>
+              <div class="drop-hint">至少 2.5 秒；人声太弱或散板曲可能测不准</div>
+            </div>
+            <div id="bpm-file" class="bpm-file" hidden></div>
+            <button id="bpm-go-btn" class="btn-primary btn-big" disabled>开始测速</button>
+          </div>
+
+          <div class="panel card bpm-result" id="bpm-result-panel" hidden>
+            <div class="bpm-value" id="bpm-value">--</div>
+            <div class="bpm-unit">BPM</div>
+            <div class="bpm-conf" id="bpm-conf"></div>
+            <button id="bpm-tap-btn" class="btn-ghost">手动打点校准</button>
+            <div id="bpm-tap-result" class="bpm-tap" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 混音助手 ============ -->
+      <section class="page" id="page-mix" hidden>
+        <div class="panel card">
+          <div class="mix-input-row">
+            <label class="mix-label" for="mix-bpm">曲速 BPM</label>
+            <input id="mix-bpm" type="number" min="20" max="300" step="0.1" value="120" placeholder="如 128">
+            <button id="mix-import-btn" class="btn-ghost" hidden>导入测速结果</button>
+            <button id="mix-tap-btn" class="btn-ghost">♪ 打点测速</button>
+          </div>
+          <div class="mix-presets" id="mix-presets"></div>
+          <div class="mix-tap-status" id="mix-tap-status">跟着音乐节奏按空格或点「打点测速」，至少点 4 次</div>
+          <p class="panel-note">所有数值随 BPM 联动。先按场景选范围，再根据人声清晰度与歌曲密度微调，不必机械照搬。</p>
+        </div>
+
+        <div id="mix-results" hidden>
+          <div class="mix-guide-grid">
+            <div class="mix-card mix-guide-card">
+              <div class="mix-k">预延迟 Pre-delay</div>
+              <div class="mix-param-row"><div><b>短</b><span>融合快、空间贴脸；说唱 / 快节奏，少量使用防糊</span></div><strong id="mix-pre-short">--</strong></div>
+              <div class="mix-param-row"><div><b>中</b><span>清晰度与空间兼顾；流行人声 / 播客常用</span></div><strong id="mix-pre-medium">--</strong></div>
+              <div class="mix-param-row"><div><b>长</b><span>先听见干声再进空间；慢歌 / 叙事 / 氛围人声</span></div><strong id="mix-pre-long">--</strong></div>
+            </div>
+
+            <div class="mix-card mix-guide-card">
+              <div class="mix-k">压缩释放 Release</div>
+              <div class="mix-param-row"><div><b>快速</b><span>回弹快、保留冲击；鼓 / 说唱 / 快节奏，过低会喘息</span></div><strong id="mix-release-fast">--</strong></div>
+              <div class="mix-param-row"><div><b>中速</b><span>跟拍恢复、稳定自然；流行人声与大多数分轨</span></div><strong id="mix-release-medium">--</strong></div>
+              <div class="mix-param-row"><div><b>慢速</b><span>持续平滑控制；铺底 / 长音 / 慢歌，过慢会压住下一拍</span></div><strong id="mix-release-slow">--</strong></div>
+            </div>
+
+            <div class="mix-card mix-guide-card">
+              <div class="mix-k">延迟时间 Delay · 图片口径</div>
+              <div class="mix-image-delay-grid" id="mix-image-delay-grid"></div>
+            </div>
+
+            <div class="mix-card mix-guide-card">
+              <div class="mix-k">混响时间 Reverb</div>
+              <div class="mix-param-row"><div><b>房间 Room</b><span>近、自然、小空间；播客 / 说唱 / 流行主唱</span></div><strong id="mix-reverb-room">--</strong></div>
+              <div class="mix-param-row"><div><b>板式 Plate</b><span>平滑、明亮、包裹人声；旋律说唱 / 流行 / 和声</span></div><strong id="mix-reverb-plate">--</strong></div>
+              <div class="mix-param-row"><div><b>大厅 Hall</b><span>长尾、距离感、史诗氛围；副歌 / 铺底 / 影视，主唱防糊</span></div><strong id="mix-reverb-hall">--</strong></div>
+            </div>
+
+            <div class="mix-card mix-guide-card">
+              <div class="mix-k">压缩起音 Attack</div>
+              <div class="mix-v"><span id="mix-attack">4~12</span><small> ms</small></div>
+              <div class="mix-note" id="mix-attack-note">4~12 ms 保留人声与鼓的瞬态；1~3 ms 更硬、更压颗粒，过快可能刺耳或失去冲击。</div>
+            </div>
+
+            <div class="mix-card mix-guide-card mix-scene-card">
+              <div class="mix-k">对应场景怎么选</div>
+              <div class="mix-scene-item"><b>说唱 / 快节奏</b><span>短预延迟＋房间混响＋快速释放；听感紧、近、直接。</span></div>
+              <div class="mix-scene-item"><b>流行人声</b><span>中预延迟＋板式混响＋中速释放；清晰且有包裹感。</span></div>
+              <div class="mix-scene-item"><b>氛围副歌</b><span>长预延迟＋大厅混响＋慢速释放；更宽、更远、更有尾韵。</span></div>
+            </div>
+          </div>
+
+          <div class="panel card">
+            <div class="mix-k" style="margin-bottom:12px">标准音符延迟表 Delay</div>
+            <div class="mix-delay-grid" id="mix-delay-grid"></div>
+            <p class="panel-note">标准表按 4/4 拍计算：1/4 音符 = 1 拍，D = 附点（×1.5），T = 三连音（×2/3）。上方“图片口径”卡严格复现所给截图在 120 BPM 下的数值。</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- 登录弹窗 -->
+  <div id="login-modal" class="modal" hidden>
+    <div class="modal-card">
+      <h3>B 站扫码登录</h3>
+      <div class="qr-wrap">
+        <img id="qr-img" src="" alt="二维码">
+        <div id="qr-status" class="qr-status">正在生成二维码…</div>
+        <div id="qr-countdown" class="qr-countdown"></div>
+      </div>
+      <p class="qr-tip">用 B 站手机客户端扫这个码，登录后可解析 1080P / 4K / 8K。</p>
+      <button id="login-close-btn" class="btn-mini">关闭</button>
+    </div>
+  </div>
+
+  <!-- 设置弹窗 -->
+  <div id="settings-modal" class="modal" hidden>
+    <div class="modal-card settings-card">
+      <div class="settings-title-row">
+        <h3>设置</h3>
+        <span>所有选项自动保存</span>
+      </div>
+      <div class="settings-body">
+        <section class="settings-group">
+          <h4>常规</h4>
+          <div class="setting-row">
+            <label>建立任务后继续停留首页</label>
+            <div class="setting-ctrl"><input id="set-stay-after-task" type="checkbox"><span class="setting-note">关闭后，加入队列会自动定位到任务列表</span></div>
+          </div>
+          <div class="setting-row">
+            <label>最小化自动隐藏</label>
+            <div class="setting-ctrl"><input id="set-minimize-tray" type="checkbox"><span class="setting-note">最小化到系统托盘</span></div>
+          </div>
+          <div class="setting-row">
+            <label>在桌面创建快捷方式</label>
+            <div class="setting-ctrl"><button id="create-shortcut-btn" class="btn-mini">创建</button></div>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h4>监控与提示</h4>
+          <div class="setting-row"><label>监控剪贴板</label><div class="setting-ctrl"><input id="set-clipboard-monitor" type="checkbox"><span class="setting-note">识别 B 站视频地址</span></div></div>
+          <div class="setting-row"><label>检测到视频地址后自动弹出并解析</label><div class="setting-ctrl"><input id="set-auto-probe" type="checkbox"></div></div>
+          <div class="setting-row"><label>下载完成后，弹出提示框</label><div class="setting-ctrl"><input id="set-notify" type="checkbox"></div></div>
+          <div class="setting-row"><label>下载完成后，播放提示音</label><div class="setting-ctrl"><input id="set-sound" type="checkbox"></div></div>
+        </section>
+
+        <section class="settings-group">
+          <h4>下载（B 站）</h4>
+          <div class="setting-row">
+            <label>最大同时下载任务数</label>
+            <div class="setting-ctrl"><input id="set-concurrent" type="number" min="1" max="10" step="1"><span class="setting-note">1–10</span></div>
+          </div>
+          <div class="setting-row">
+            <label>新任务队列位置</label>
+            <div class="setting-ctrl"><select id="set-new-task-position"><option value="last">最后（先下旧任务）</option><option value="first">最前（优先新任务）</option></select></div>
+          </div>
+          <div class="setting-row">
+            <label>下载限速</label>
+            <div class="setting-ctrl setting-wrap">
+              <div><input id="set-rate-limit" type="number" min="0" step="1"><span class="setting-note">KB/s，0 表示不限速，新任务生效</span></div>
+              <div class="settings-pills">
+                <button class="btn-mini rate-preset" data-rate="0">不限制</button>
+                <button class="btn-mini rate-preset" data-rate="1024">1MB/S</button>
+                <button class="btn-mini rate-preset" data-rate="5120">5MB/S</button>
+                <button class="btn-mini rate-preset" data-rate="10240">10MB/S</button>
+              </div>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label>最高下载画质</label>
+            <div class="setting-ctrl"><select id="set-max-height"><option value="360">360P</option><option value="480">480P</option><option value="720">720P</option><option value="1080">1080P</option><option value="1440">2K</option><option value="2160">4K</option><option value="4320">8K</option></select><span class="setting-note">实际画质以平台和账号权限为准</span></div>
+          </div>
+          <div class="setting-row">
+            <label>下载音频格式</label>
+            <div class="setting-ctrl"><select id="set-audio-format"><option value="original">直接保存原始音频</option><option value="m4a">M4A（优先直拷）</option><option value="mp3">转码为 MP3 320k</option><option value="wav">转码为 WAV</option></select></div>
+          </div>
+          <div class="setting-row">
+            <label>文件名模板</label>
+            <div class="setting-ctrl setting-wrap">
+              <input id="set-filename-template" type="text" spellcheck="false">
+              <span class="setting-note">可用变量：{original}、{title}、{part}、{page}、{bvid}、{aid}、{cid}、{owner}、{format}</span>
+            </div>
+          </div>
+          <div class="setting-row"><label>合集默认整包下载</label><div class="setting-ctrl"><input id="set-playlist" type="checkbox"></div></div>
+          <div class="setting-row"><label>合集视频单个下载时自动新建文件夹</label><div class="setting-ctrl"><input id="set-playlist-single-folder" type="checkbox"></div></div>
+          <div class="setting-row">
+            <label>下载目录</label>
+            <div class="setting-ctrl setting-wrap">
+              <div class="setting-inline"><input id="set-download-dir" type="text" readonly><button id="set-dir-btn" class="btn-mini">选择文件夹</button></div>
+              <span id="set-download-dir-size" class="setting-note">已占用：计算中…</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h4>转换与资源管理器</h4>
+          <div class="setting-row"><label>在文件右键菜单中显示一键提取音频文件</label><div class="setting-ctrl"><input id="set-context-extract" type="checkbox"></div></div>
+          <div class="setting-row"><label>在文件右键菜单中显示转码为 MP4 文件</label><div class="setting-ctrl"><input id="set-context-convert-mp4" type="checkbox"></div></div>
+          <p class="settings-group-note">开启后，可在资源管理器右键文件，自动打开工具箱并处理选中文件。仅写入当前用户配置，无需管理员权限。</p>
+        </section>
+
+        <section class="settings-group">
+          <h4>外观</h4>
+          <div class="setting-row"><label for="set-theme">界面主题</label><div class="setting-ctrl"><select id="set-theme"><option value="light">白天</option><option value="dark">夜间</option></select><span class="setting-note">切换后立即生效，重启后保留</span></div></div>
+          <div class="setting-row"><label>不显示广告 / 推广内容</label><div class="setting-ctrl"><input id="set-hide-promotions" type="checkbox"><span class="setting-note">隐藏首页插画与小贴士</span></div></div>
+          <div class="setting-row"><label>背景遮罩透明度</label><div class="setting-ctrl"><input id="set-background-overlay" type="range" min="0" max="100" step="1"><span id="background-overlay-value" class="range-value">20%</span></div></div>
+          <div class="setting-row"><label>卡片毛玻璃等级</label><div class="setting-ctrl"><input id="set-card-blur" type="range" min="0" max="24" step="1"><span id="card-blur-value" class="range-value">10</span></div></div>
+          <div class="setting-row">
+            <label>选择一张图片作为软件背景图</label>
+            <div class="setting-ctrl setting-wrap">
+              <div class="settings-pills"><button id="choose-background-btn" class="btn-mini">选择背景图</button><button id="clear-background-btn" class="btn-mini">还原背景图</button></div>
+              <span id="background-name" class="setting-note">当前使用默认背景</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h4>账号与引擎</h4>
+          <div class="setting-row" id="set-login-row"><label>B 站账号</label><div class="setting-ctrl"><span id="set-login-state">未登录</span><button id="set-logout-btn" class="btn-mini" hidden>退出登录</button></div></div>
+          <div class="setting-row"><label>引擎</label><div class="setting-ctrl"><span id="set-engines" class="engine-state">检测中…</span></div></div>
+          <div class="setting-row"><label>技术方案</label><div class="setting-ctrl"><button id="set-tech-doc-btn" class="btn-mini">查看技术方案</button><span class="setting-note">本软件的工程架构拆解</span></div></div>
+        </section>
+      </div>
+      <button id="settings-close-btn" class="btn-primary settings-done">完成</button>
+    </div>
+  </div>
+
+  <script src="shim.js"></script>
+  <script src="renderer.js"></script>
+  <script src="uploader.js"></script>
+</body>
+</html>
