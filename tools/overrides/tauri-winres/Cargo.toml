@@ -1,0 +1,8 @@
+[package]
+name = "tauri-winres"
+version = "0.3.7"
+edition = "2021"
+description = "本地覆盖：跳过 Windows 资源（图标/版本信息/manifest）编译"
+license = "MIT"
+
+[dependencies]
