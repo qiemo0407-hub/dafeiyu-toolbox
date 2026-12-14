@@ -82,6 +82,12 @@ dafeiyu-toolbox.exe --ming-si-extract "C:\video.mp4"
   在应用内扫码登录后重试更稳。
 - 仅供学习与个人备份用途；下载内容版权归原 UP 主所有，请遵守平台规则并支持正版。
 
+## 持续集成
+
+`.github/workflows/` 提供 CI（fmt / check / 95 个单测 / Release 构建）与
+推送 `v*` 标签自动发布多平台包的 Release 工作流。首次克隆后如目录为空，
+请从仓库 Releases 或提交历史中补齐，或参考本地 `.github-staging/`。
+
 ## 许可证
 
 [MIT](./LICENSE) — 首页插画版权归原作所有；`yt-dlp` / `FFmpeg` 等随包引擎
