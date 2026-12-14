@@ -1,0 +1,28 @@
+[workspace]
+members = ["core", "src-tauri"]
+resolver = "2"
+
+[workspace.package]
+version = "3.1.0"
+description = "大肥鱼工具箱：B 站视频下载 / UP 主批量下载 / 音频提取 / 格式转换 / NCM 解锁 / BPM 测速 / 混音助手，Electron → Rust + Tauri 2 全本地重写版"
+license = "MIT"
+edition = "2021"
+keywords = ["bilibili", "downloader", "tauri", "audio", "toolbox"]
+categories = ["multimedia", "command-line-utilities"]
+repository = "https://github.com/qiemo0407-hub/dafeiyu-toolbox"
+
+# ---- 本机/无 windres 环境的依赖覆盖（对常规环境无害，可按需删除）----
+# 1. tauri-winres：跳过 Windows 资源（图标/manifest）编译。本机没有 windres 时
+#    必须用它；有完整工具链的环境删掉这行也能正常编译出带资源的 exe。
+# 2. windows-link / getrandom：与 crates.io 上同名版本等价的本地拷贝，解决
+#    rsproxy 镜像源的版本对齐问题（细节见 README「构建」一节）。
+[patch.crates-io]
+tauri-winres = { path = "tools/overrides/tauri-winres" }
+windows-link = { path = "tools/overrides/windows-link" }
+getrandom = { path = "tools/overrides/getrandom" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
