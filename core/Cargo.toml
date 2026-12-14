@@ -1,0 +1,33 @@
+[package]
+name = "dafeiyu-core"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "dafeiyu_core"
+
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+aes = "0.8"
+base64 = "0.22"
+rand = "0.8"
+encoding_rs = "0.8"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "gzip", "native-tls"] }
+qrcode = "0.14"
+
+[target.'cfg(windows)'.dependencies]
+# 与依赖树里 tauri 用的同一版本，只是开启 feature，不增加新 crate。
+# 用于桌面快捷方式（COM IShellLinkW）与 HKCU 右键菜单（Registry API），替代 reg.exe/PowerShell。
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+] }
