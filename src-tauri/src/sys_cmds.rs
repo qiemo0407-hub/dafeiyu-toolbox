@@ -29,8 +29,8 @@ pub const BOOL_SETTINGS: [&str; 18] = [
     "contextConvertMp4",
     "unlockRenameByMeta",
     "unlockExportCover",
-    "backgroundImage",
-    "backgroundImageName",
+    "upSkip",
+    "upOrganize",
 ];
 
 /// 视频目录：%USERPROFILE%\Videos（等价 Electron 的 app.getPath("videos")）。
@@ -117,6 +117,9 @@ pub fn settings_snapshot(st: &AppState) -> Value {
     let download_audio_format = audio_format.clone();
     json!({
         "theme": theme,
+        "upStrategy":match setting_string(st,"upStrategy","first").as_str(){"zh"=>"zh","all"=>"all","manual"=>"manual",_=>"first"},
+        "upView":match setting_string(st,"upView","last").as_str(){"tiles"=>"tiles","rows"=>"rows",_=>"last"},
+        "upSkip":setting_bool(st,"upSkip",true),"upOrganize":setting_bool(st,"upOrganize",false),
         "downloadDir": download_dir(st),
         "useCookies": setting_bool(st, "useCookies", false),
         "cookieBrowser": setting_string(st, "cookieBrowser", "chrome"),
@@ -164,17 +167,31 @@ pub fn apply_settings_patch(st: &AppState, patch: &Value) -> Value {
         None => Map::new(),
     };
     let mut store = st.store.lock().unwrap();
+    let mut changes = Map::new();
     for (key, value) in &map {
         let key_name = key.as_str();
-        if BOOL_SETTINGS.contains(&key_name) {
-            store.set(key, Value::Bool(value.as_bool().unwrap_or(false)));
+        if key == "upView" || key == "upStrategy" {
+            let valid = if key == "upView" {
+                matches!(value.as_str(), Some("last" | "tiles" | "rows"))
+            } else {
+                matches!(value.as_str(), Some("first" | "zh" | "all" | "manual"))
+            };
+            if !valid {
+                return json!({"ok":false,"error":"批量下载选项无效"});
+            }
+            changes.insert(key.clone(), value.clone());
+        } else if BOOL_SETTINGS.contains(&key_name) {
+            if !value.is_boolean() {
+                return json!({"ok":false,"error":"开关值无效"});
+            }
+            changes.insert(key.clone(), Value::Bool(value.as_bool().unwrap_or(false)));
         } else if key == "theme" {
             let theme = if value.as_str() == Some("dark") {
                 "dark"
             } else {
                 "light"
             };
-            store.set(key, Value::String(theme.into()));
+            changes.insert(key.clone(), Value::String(theme.into()));
         } else if key == "downloadDir"
             || key == "extractOutputDir"
             || key == "cookieBrowser"
@@ -182,21 +199,33 @@ pub fn apply_settings_patch(st: &AppState, patch: &Value) -> Value {
             || key == "unlockOutputDir"
         {
             let text = value.as_str().unwrap_or("").to_string();
-            store.set(key, Value::String(text));
+            changes.insert(key.clone(), Value::String(text));
         } else if key == "maxConcurrent" {
-            store.set(key, json!(clamp_concurrent(value.as_i64().unwrap_or(2))));
+            changes.insert(
+                key.clone(),
+                json!(clamp_concurrent(value.as_i64().unwrap_or(2))),
+            );
         } else if key == "maxHeight" {
-            store.set(key, json!(clamp_height(value.as_i64().unwrap_or(2160))));
+            changes.insert(
+                key.clone(),
+                json!(clamp_height(value.as_i64().unwrap_or(2160))),
+            );
         } else if key == "selectedHeight" {
             let h = value.as_i64().unwrap_or(1080);
-            store.set(key, json!(clamp_height(if h == 0 { 1080 } else { h })));
+            changes.insert(
+                key.clone(),
+                json!(clamp_height(if h == 0 { 1080 } else { h })),
+            );
         } else if key == "downloadRateLimitKB" {
             let v = value.as_i64().unwrap_or(0).clamp(0, 1048576);
-            store.set(key, json!(v));
+            changes.insert(key.clone(), json!(v));
         } else if key == "backgroundOverlay" {
-            store.set(key, json!(value.as_i64().unwrap_or(0).clamp(0, 100)));
+            changes.insert(
+                key.clone(),
+                json!(value.as_i64().unwrap_or(0).clamp(0, 100)),
+            );
         } else if key == "cardBlur" {
-            store.set(key, json!(value.as_i64().unwrap_or(0).clamp(0, 24)));
+            changes.insert(key.clone(), json!(value.as_i64().unwrap_or(0).clamp(0, 24)));
         } else if key == "audioFormat" || key == "downloadAudioFormat" {
             let format = match value.as_str() {
                 Some("original") => "original",
@@ -205,16 +234,17 @@ pub fn apply_settings_patch(st: &AppState, patch: &Value) -> Value {
                 Some("wav") => "wav",
                 _ => "m4a",
             };
-            store.set("audioFormat", Value::String(format.into()));
-            store.set("downloadAudioFormat", Value::String(format.into()));
+            changes.insert("audioFormat".into(), Value::String(format.into()));
+            changes.insert("downloadAudioFormat".into(), Value::String(format.into()));
         } else if key == "extractFormat" {
             let format = match value.as_str() {
+                Some("flac") => "flac",
                 Some("m4a") => "m4a",
                 Some("mp3") => "mp3",
                 Some("wav") => "wav",
                 _ => "m4a",
             };
-            store.set(key, Value::String(format.into()));
+            changes.insert(key.clone(), Value::String(format.into()));
         } else if key == "filenameTemplate" {
             let text = value.as_str().unwrap_or("").trim().to_string();
             let dir = store
@@ -222,20 +252,21 @@ pub fn apply_settings_patch(st: &AppState, patch: &Value) -> Value {
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string();
-            if translate_filename_template(&dir, &text).is_ok() {
-                store.set(key, Value::String(text));
+            if text.is_empty() || translate_filename_template(&dir, &text).is_err() {
+                return json!({"ok":false,"error":"文件名模板无效，请检查变量和路径分隔符"});
             }
+            changes.insert(key.clone(), Value::String(text));
+        } else {
+            return json!({"ok":false,"error":format!("不支持的设置：{key}")});
         }
     }
-    if map.contains_key("newTaskPosition") {
-        let position = store
-            .get("newTaskPosition")
-            .and_then(|v| v.as_str())
-            .unwrap_or("last")
-            .to_string();
-        if position != "first" && position != "last" {
-            store.set("newTaskPosition", Value::String("last".into()));
+    if let Some(position) = changes.get("newTaskPosition") {
+        if !matches!(position.as_str(), Some("first" | "last")) {
+            return json!({"ok":false,"error":"队列顺序无效"});
         }
+    }
+    if let Err(e) = store.try_update(changes) {
+        return json!({"ok":false,"error":format!("无法保存设置：{e}")});
     }
     drop(store);
     settings_snapshot(st)
@@ -245,7 +276,10 @@ pub fn apply_settings_patch(st: &AppState, patch: &Value) -> Value {
 pub fn settings_set(st: State<AppState>, app: AppHandle, patch: Value) -> Value {
     let previous_extract = setting_bool(&st, "contextExtract", false);
     let previous_convert = setting_bool(&st, "contextConvertMp4", false);
-    let snapshot = apply_settings_patch(&st, &patch);
+    let mut snapshot = apply_settings_patch(&st, &patch);
+    if snapshot.get("error").is_some() {
+        return snapshot;
+    }
 
     if let Some(map) = patch.as_object() {
         if map.contains_key("contextExtract") || map.contains_key("contextConvertMp4") {
@@ -259,11 +293,10 @@ pub fn settings_set(st: State<AppState>, app: AppHandle, patch: Value) -> Value 
             {
                 {
                     let mut store = st.store.lock().unwrap();
-                    store.set("contextExtract", Value::Bool(previous_extract));
-                    store.set("contextConvertMp4", Value::Bool(previous_convert));
+                    if let Err(e)=store.try_update(json!({"contextExtract":previous_extract,"contextConvertMp4":previous_convert}).as_object().unwrap().clone()) {return json!({"ok":false,"error":format!("右键菜单未应用：{error}；偏好回滚失败：{e}")});}
                 }
                 return json!({
-                    "error": format!("右键菜单设置失败：{error}"),
+                    "ok":false,"error": format!("右键菜单设置失败：{error}"),
                     "settings": settings_snapshot(&st),
                 });
             }
@@ -275,6 +308,9 @@ pub fn settings_set(st: State<AppState>, app: AppHandle, patch: Value) -> Value 
             crate::pump_downloads(&app);
         }
     }
+    let copy = snapshot.clone();
+    snapshot["settings"] = copy;
+    snapshot["ok"] = json!(true);
     snapshot
 }
 

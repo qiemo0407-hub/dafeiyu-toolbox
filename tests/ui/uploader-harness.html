@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>uploader regression tests</title>
+</head>
+<body>
+  <div id="up-fmt-row" hidden>
+    <button data-ufmt="m4a" class="active">M4A</button>
+    <button data-ufmt="original">原始音频</button>
+    <button data-ufmt="mp3">MP3</button>
+    <button data-ufmt="wav">WAV</button>
+  </div>
+  <input id="up-input">
+  <select id="up-limit"><option value="0" selected>全部投稿</option></select>
+  <button id="up-list-btn">列出视频</button>
+  <span id="up-count"></span>
+  <div id="up-empty">等待加载 UP 主视频</div>
+  <div id="up-msg" hidden></div>
+  <div id="up-list-panel" hidden>
+    <h3 id="up-uploader-name">视频列表</h3>
+    <button id="up-check-all">全选</button>
+    <button id="up-check-none">全不选</button>
+    <button id="up-check-recent">只选最近 10 条</button>
+    <div id="up-list"></div>
+    <button id="up-mode-video" class="active">视频</button>
+    <button id="up-mode-audio">音频</button>
+    <button id="up-download-btn" disabled>下载选中的 0 条视频</button>
+  </div>
+  <button id="up-clear-tasks-btn">清理已完成</button>
+  <div id="up-task-list"></div>
+  <pre id="result">RUNNING</pre>
+
+  <script>
+    const PAGE_META = {};
+    const listeners = {};
+    const uploadCalls = [];
+    let uploaderImpl = async () => ({ uploader: "测试UP", videos: [] });
+    let downloadImpl = async () => ({ ok: true });
+    const downloadCalls = [];
+    window.chumo = {
+      uploaderList(input, limit) {
+        uploadCalls.push({ input, limit });
+        return uploaderImpl(input, limit);
+      },
+      downloadStart(payload) {
+        downloadCalls.push(payload);
+        return downloadImpl(payload, downloadCalls.length - 1);
+      },
+      downloadClearFinished: async () => ({ ok: true }),
+      downloadCancel: async () => ({ ok: true }),
+      downloadRetry: async () => ({ ok: true }),
+      downloadRemove: async () => ({ ok: true }),
+      on(channel, callback) {
+        listeners[channel] = callback;
+      },
+    };
+  </script>
+  <script src="../../ui/parts-policy.js"></script><script src="../../ui/uploader.js"></script>
+  <script>
+    (async () => {
+      const $ = (id) => document.getElementById(id);
+      const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+      const checks = () => Array.from(document.querySelectorAll("#up-list input[type=checkbox]"));
+      const makeVideos = (n) => Array.from({ length: n }, (_, i) => ({
+        id: `BV${i + 1}`, title: `视频 ${i + 1}`, url: `https://example.test/v/${i + 1}`,
+        duration: 61 + i, view_count: 100 + i,
+      }));
+      const results = [];
+      function assert(condition, message) {
+        if (!condition) throw new Error(message);
+      }
+      async function test(name, fn) {
+        try {
+          await fn();
+          results.push({ name, pass: true });
+        } catch (error) {
+          results.push({ name, pass: false, error: error.message });
+        }
+      }
+      async function loadVideos(n) {
+        uploaderImpl = async () => ({ uploader: "测试UP", videos: makeVideos(n) });
+        $("up-input").value = "946974";
+        $("up-list-btn").click();
+        await tick();
+        await tick();
+      }
+
+      await test("加载 15 条后默认只勾选前 10 条", async () => {
+        await loadVideos(15);
+        assert(checks().length === 15, "应渲染 15 条视频");
+        assert(checks().slice(0, 10).every((cb) => cb.checked), "前 10 条应默认勾选");
+        assert(checks().slice(10).every((cb) => !cb.checked), "第 11 条起不应勾选");
+        assert($("up-download-btn").textContent === "下载选中的 10 条视频", "按钮计数错误");
+        assert(!$("up-download-btn").disabled, "有选中项时下载按钮应可用");
+        assert($("up-empty").hidden, "加载成功后应隐藏空状态");
+      });
+
+      await test("全选 / 全不选 / 只选最近 10 条", async () => {
+        $("up-check-all").click();
+        assert(checks().every((cb) => cb.checked), "全选失败");
+        $("up-check-none").click();
+        assert(checks().every((cb) => !cb.checked), "全不选失败");
+        assert($("up-download-btn").disabled, "无选中项时下载按钮应禁用");
+        $("up-check-recent").click();
+        assert(checks().filter((cb) => cb.checked).length === 10, "只选最近 10 条失败");
+        assert(checks().slice(0, 10).every((cb) => cb.checked), "应选中前 10 条");
+      });
+
+      await test("新查询失败时清除旧 UP 主列表并恢复按钮", async () => {
+        uploaderImpl = async () => ({ error: "Request is blocked (412)" });
+        $("up-list-btn").click();
+        await tick();
+        await tick();
+        assert(checks().length === 0, "旧列表未清除");
+        assert($("up-list-panel").hidden, "加载失败后列表应隐藏");
+        assert($("up-download-btn").disabled, "加载失败后下载按钮应禁用");
+        assert(!$("up-list-btn").disabled, "加载失败后查询按钮应恢复");
+        assert(!$("up-msg").hidden && $("up-msg").textContent.includes("412"), "未展示查询错误");
+        assert(!$("up-empty").hidden, "加载失败后应重新展示空状态");
+      });
+
+      await test("IPC 拒绝时清除旧列表并恢复按钮", async () => {
+        await loadVideos(3);
+        uploaderImpl = async () => { throw new Error("IPC 断开"); };
+        $("up-list-btn").click();
+        await tick();
+        await tick();
+        assert(checks().length === 0, "旧列表未清除");
+        assert(!$("up-list-btn").disabled, "IPC 失败后查询按钮卡在禁用状态");
+        assert($("up-msg").textContent.includes("IPC 断开"), "未展示 IPC 错误");
+      });
+
+      await test("入队期间切换音频模式不改变本批任务的模式与格式", async () => {
+        await loadVideos(3);
+        downloadCalls.length = 0;
+        let releaseFirst;
+        downloadImpl = (_payload, index) => {
+          if (index === 0) return new Promise((resolve) => { releaseFirst = () => resolve({ ok: true }); });
+          return Promise.resolve({ ok: true });
+        };
+        $("up-download-btn").click();
+        await tick();
+        $("up-mode-audio").click();
+        document.querySelector('#up-fmt-row [data-ufmt="mp3"]').click();
+        releaseFirst();
+        for (let i = 0; i < 8; i += 1) await tick();
+        assert(downloadCalls.length === 3, "应依次加入 3 个任务");
+        assert(downloadCalls.every((item) => item.audioOnly === false), "任务模式不应被中途切换");
+        assert(downloadCalls.every((item) => item.audioFormat === "m4a"), "任务格式不应被中途切换");
+        assert($("up-download-btn").textContent === "下载选中的 3 条音频", "切换后按钮文案应同步");
+      });
+
+      await test("单条入队失败不中断其余任务，最终恢复按钮", async () => {
+        await loadVideos(3);
+        downloadCalls.length = 0;
+        $("up-check-all").click();
+        downloadImpl = async (_payload, index) => {
+          if (index === 0) throw new Error("IPC 断开");
+          if (index === 1) return { error: "无权限" };
+          return { ok: true };
+        };
+        $("up-download-btn").click();
+        for (let i = 0; i < 10; i += 1) await tick();
+        assert(downloadCalls.length === 3, "一条失败后应继续处理后面的任务");
+        assert(!$("up-download-btn").disabled, "入队结束或失败后按钮应恢复");
+        assert($("up-msg").textContent.includes("已加入 1 个") && $("up-msg").textContent.includes("2 条失败"), "汇总提示不正确");
+      });
+
+      await test("排队、下载、处理中的任务可取消，终态隐藏取消", async () => {
+        const base = { title: "测试", progress: 0, qualityText: "", statusText: "", detailText: "", id: "x" };
+        listeners["tasks:list"]([
+          { ...base, id: "q", status: "queued" },
+          { ...base, id: "r", status: "running" },
+          { ...base, id: "m", status: "merging" },
+          { ...base, id: "f", status: "finished" },
+        ]);
+        const buttons = Array.from(document.querySelectorAll('#up-task-list button[data-act="cancel"]'));
+        const visible = Object.fromEntries(buttons.map((button) => [button.dataset.id, !button.hidden]));
+        assert(visible.q && visible.r && visible.m, "排队、下载、处理中的任务应可取消");
+        assert(!visible.f, "已完成任务不应显示取消");
+      });
+
+      const failed = results.filter((item) => !item.pass);
+      $("result").textContent = JSON.stringify({
+        passed: results.length - failed.length,
+        total: results.length,
+        results,
+      }, null, 2);
+    })().catch((error) => {
+      document.getElementById("result").textContent = JSON.stringify({ fatal: String(error && error.stack || error) }, null, 2);
+    });
+  </script>
+</body>
+</html>

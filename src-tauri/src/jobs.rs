@@ -270,7 +270,24 @@ pub fn enqueue_download(app: &AppHandle, payload: &Value) -> Value {
             .to_string_lossy()
             .to_string();
     }
-    let template = setting_string(&st, "filenameTemplate", DEFAULT_FILENAME_TEMPLATE);
+    let mut template = setting_string(&st, "filenameTemplate", DEFAULT_FILENAME_TEMPLATE);
+    let group = text_of(payload, "archiveGroup");
+    if matches!(
+        group.as_str(),
+        "角色PV" | "角色演示" | "版本PV" | "剧情动画" | "音乐MV" | "前瞻直播" | "其他"
+    ) {
+        if let Some(page) = payload
+            .get("archivePart")
+            .and_then(Value::as_u64)
+            .filter(|n| (1..=10000).contains(n))
+        {
+            output_dir = Path::new(&output_dir)
+                .join(group)
+                .to_string_lossy()
+                .into_owned();
+            template = format!("P{page:02}-{{title}} [{{bvid}}].{{format}}");
+        }
+    }
     let output_template = match translate_filename_template(&output_dir, &template) {
         Ok(value) => value,
         Err(message) => return json!({ "error": message }),

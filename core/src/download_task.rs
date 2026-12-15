@@ -671,6 +671,11 @@ impl DownloadTask {
     pub fn start(&self, ctx: JobCtx) {
         {
             let mut state = lock(&self.state);
+            // Reserve the slot before the queue pump scans for the next job.
+            if state.status != STATUS_QUEUED || state.cancelled {
+                return;
+            }
+            state.status = STATUS_RUNNING;
             state.emitter = Some(ctx.emit.clone());
             state.cancel_flag = Some(ctx.cancel.clone());
         }
@@ -1260,6 +1265,18 @@ mod tests {
         assert!(!is_finished("running"));
         assert_eq!(status_text("merging"), "处理中");
         assert_eq!(status_text("unknown"), "");
+    }
+
+    #[test]
+    fn repeated_start_does_not_replace_active_job() {
+        let task = test_task();
+        lock(&task.state).status = STATUS_RUNNING;
+        task.start(JobCtx::new(
+            task.id(),
+            std::sync::Arc::new(|_, _| panic!("unexpected restart")),
+        ));
+        assert_eq!(task.status(), STATUS_RUNNING);
+        assert!(lock(&task.state).emitter.is_none());
     }
 
     #[test]

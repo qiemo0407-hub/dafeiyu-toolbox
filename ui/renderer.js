@@ -1,4 +1,4 @@
-// 大肥鱼工具箱 2.5.0 · Windows 版渲染进程
+// 大肥鱼工具箱 3.2.1 · Windows 版渲染进程
 const $ = (id) => document.getElementById(id);
 const api = window.chumo;
 
@@ -27,6 +27,8 @@ const state = {
 };
 
 const PAGE_META = {
+  settings:["设置中心","管理偏好与保存位置"],
+  center:["下载中心","查看视频解析与 UP 主批量下载任务"],
   home: ["首页", "全本地 · 开箱即用"],
   parse: ["视频解析", "B 站链接粘贴即解析，登录后可拿更高画质"],
   extract: ["音频提取", "从本地视频里把音轨扒出来"],
@@ -60,6 +62,8 @@ function fmtSize(n) {
 
 // ---------- 页面切换 ----------
 function goto(page) {
+  if(page!=="settings" && $("page-settings") && !$("page-settings").hidden)window.flushPreferenceFields?.();
+  $("settings-btn").classList.toggle("active",page==="settings");
   document.querySelectorAll(".nav-item").forEach(b =>
     b.classList.toggle("active", b.dataset.page === page));
   document.querySelectorAll(".page").forEach(p => {
@@ -80,6 +84,7 @@ $("url-input").focus();
 // ---------- 初始化与设置同步 ----------
 async function init() {
   state.settings = await api.settingsGet();
+  window.savedPreferences={...state.settings};window.settingsLoaded?.();
   state.audioOnly = Boolean(state.settings.audioOnly);
   state.audioFormat = state.settings.audioFormat || "m4a";
   syncSettingsForm();
@@ -143,15 +148,19 @@ function syncSettingsForm() {
   updateSettingsLogin();
 }
 
-async function saveSettings(patch) {
-  const result = await api.settingsSet(patch);
-  state.settings = result.settings || result;
-  if (result.error) toast(result.error);
-  syncSettingsForm();
-  applyAppearanceSettings();
-  return result;
+const prefQueue=createSettingsSave({
+ write:patch=>api.settingsSet(patch),
+ onStatus:(s,msg)=>window.showSaveStatus?.(s,msg),
+ onCommit:fresh=>{
+   Object.assign(window.savedPreferences,fresh);
+   if('downloadDir' in fresh){state.settings.downloadDir=fresh.downloadDir;$("set-download-dir").value=fresh.downloadDir;Promise.all([refreshRecent(),refreshDirStats()]).catch(e=>toast(String(e)));}
+ }
+});
+function saveSettings(patch){
+ if(!state.settings)return Promise.resolve(false);
+ Object.assign(state.settings,patch);window.syncPreferenceExtras?.(patch);applyAppearanceSettings();
+ return prefQueue.enqueue(patch);
 }
-
 function applyAppearanceSettings() {
   const s = state.settings;
   if (!s) return;
@@ -207,7 +216,7 @@ function renderLoginState() {
 
 function updateSettingsLogin() {
   $("set-login-state").textContent = state.loggedIn ? (state.loginName || "已登录") : "未登录";
-  $("set-logout-btn").hidden = !state.loggedIn;
+  $("set-logout-btn").hidden = !state.loggedIn;$("pref-login").hidden=state.loggedIn;
 }
 
 // ---------- 下载页 ----------
@@ -355,7 +364,7 @@ $("batch-download-btn").addEventListener("click", async () => {
   if (r.errors && r.errors.length) {
     showMsg(`${r.errors.length} 条加入失败：${r.errors.map(e => e.error).join("；")}`, "warn");
   }
-  if (!state.settings.stayAfterTask) $("task-list").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (!state.settings.stayAfterTask) goto("center");
 });
 
 function showMsg(text, kind) {
@@ -393,7 +402,7 @@ function updateDownloadUI() {
     pl.textContent = `该视频属于合集「${info.collection.title}」${total ? `（共 ${total} 个视频）` : ""}`;
     collOpt.hidden = false;
     collText.textContent = total ? `下载整个合集（共 ${total} 个视频）` : `下载整个合集「${info.collection.title}」`;
-    collCheck.checked = true;
+    collCheck.checked = Boolean(state.settings.wholePlaylist);
     mpOpt.hidden = true;
   } else if (info.isMultiPage) {
     // 分P视频：默认只下第 1 P，可勾选下载全部
@@ -511,7 +520,7 @@ $("download-btn").addEventListener("click", async () => {
   else if (info.isMultiPage && !downloadAllPages) msg = "已加入下载队列（仅第 1 P）";
   else if (info.isMultiPage) msg = `已加入下载队列（全部 ${info.playlistCount} 个 P）`;
   toast(msg);
-  if (!state.settings.stayAfterTask) $("task-list").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (!state.settings.stayAfterTask) goto("center");
 });
 
 // B 站下载任务列表
@@ -679,64 +688,6 @@ api.on("login:event", (e) => {
 });
 
 // ---------- 设置 ----------
-$("settings-btn").addEventListener("click", () => {
-  syncSettingsForm();
-  $("settings-modal").hidden = false;
-  refreshDirStats();
-});
-$("settings-close-btn").addEventListener("click", () => { $("settings-modal").hidden = true; });
-
-function bindSettingCheckbox(id, key) {
-  $(id).addEventListener("change", (e) => saveSettings({ [key]: e.target.checked }));
-}
-bindSettingCheckbox("set-stay-after-task", "stayAfterTask");
-bindSettingCheckbox("set-minimize-tray", "minimizeToTray");
-bindSettingCheckbox("set-clipboard-monitor", "clipboardMonitor");
-bindSettingCheckbox("set-auto-probe", "autoProbeClipboard");
-bindSettingCheckbox("set-notify", "notifyOnComplete");
-bindSettingCheckbox("set-sound", "soundOnComplete");
-bindSettingCheckbox("set-playlist", "wholePlaylist");
-bindSettingCheckbox("set-playlist-single-folder", "playlistSingleFolder");
-bindSettingCheckbox("set-context-extract", "contextExtract");
-bindSettingCheckbox("set-context-convert-mp4", "contextConvertMp4");
-bindSettingCheckbox("set-hide-promotions", "hidePromotions");
-
-$("set-dir-btn").addEventListener("click", async () => {
-  const dir = await api.selectDir();
-  if (dir) {
-    await saveSettings({ downloadDir: dir });
-    await Promise.all([refreshRecent(), refreshDirStats()]);
-  }
-});
-$("set-concurrent").addEventListener("change", (e) => {
-  const v = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 2));
-  e.target.value = v;
-  saveSettings({ maxConcurrent: v });
-});
-$("set-new-task-position").addEventListener("change", (e) => saveSettings({ newTaskPosition: e.target.value }));
-$("set-theme").addEventListener("change", (e) => {
-  const theme = e.target.value === "dark" ? "dark" : "light";
-  state.settings.theme = theme;
-  applyAppearanceSettings();
-  saveSettings({ theme });
-});
-$("set-rate-limit").addEventListener("change", (e) => {
-  const v = Math.max(0, Number(e.target.value) || 0);
-  e.target.value = v;
-  saveSettings({ downloadRateLimitKB: v });
-});
-document.querySelectorAll(".rate-preset").forEach(btn => btn.addEventListener("click", () => {
-  const value = Number(btn.dataset.rate);
-  $("set-rate-limit").value = value;
-  saveSettings({ downloadRateLimitKB: value });
-}));
-$("set-max-height").addEventListener("change", (e) => saveSettings({ maxHeight: Number(e.target.value) }));
-$("set-audio-format").addEventListener("change", (e) => {
-  state.audioFormat = e.target.value;
-  syncAudioFormatControls();
-  saveSettings({ audioFormat: state.audioFormat });
-});
-$("set-filename-template").addEventListener("change", (e) => saveSettings({ filenameTemplate: e.target.value }));
 $("create-shortcut-btn").addEventListener("click", async () => {
   const result = await api.createShortcut();
   toast(result.error || "桌面快捷方式已创建");
@@ -771,15 +722,13 @@ $("choose-background-btn").addEventListener("click", async () => {
   const result = await api.appearanceChoose();
   if (result.error) { toast(result.error); return; }
   if (result.canceled) return;
-  state.settings = result.settings || state.settings;
+  if(result.error){toast(result.error);return;}
   applyBackground(result);
-  syncSettingsForm();
 });
 $("clear-background-btn").addEventListener("click", async () => {
   const result = await api.appearanceClear();
-  state.settings = result.settings || state.settings;
+  if(result.error){toast(result.error);return;}
   applyBackground({ dataUrl: null, name: "" });
-  syncSettingsForm();
   toast("已还原默认背景");
 });
 
@@ -846,6 +795,7 @@ document.querySelectorAll(".extract-fmt .fmt-pill").forEach(p => {
 document.querySelectorAll("input[name='ex-out']").forEach(r => {
   r.addEventListener("change", () => {
     const custom = r.value === "custom" && r.checked;
+    saveSettings({extractSameFolder:!custom});
     $("ex-dir-btn").hidden = !custom;
     $("ex-dir-label").hidden = !custom;
     if (custom && !$("ex-dir-label").textContent) {
@@ -855,7 +805,7 @@ document.querySelectorAll("input[name='ex-out']").forEach(r => {
 });
 $("ex-dir-btn").addEventListener("click", async () => {
   const dir = await api.selectDir();
-  if (dir) $("ex-dir-label").textContent = dir;
+  if (dir) { $("ex-dir-label").textContent=dir; saveSettings({extractOutputDir:dir}); }
 });
 
 $("ex-add-btn").addEventListener("click", async () => {

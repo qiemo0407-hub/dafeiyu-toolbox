@@ -1,0 +1,87 @@
+/* Desktop workspace. Keep the navigation, controls and download action visible. */
+:root { --field: #fff; --secondary: #52719a; --selected: #edf5ff; }
+html[data-theme=dark] { --field: #1c304b; --selected: #213e63; --secondary: #b6cbe5; }
+button:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 3px;
+}
+.nav-group .nav-label { padding: 12px 12px 6px; letter-spacing: 1px; }
+.sidebar .side-link, .page-head button, .viewbar button { display: flex; align-items: center; gap: 8px; }
+.sidebar .side-link { gap: 12px; width: 100%; font-size: 14px; }
+.page-head h1 { font-size: 23px; }
+.page-head #quick-theme { background: none; padding: 0 7px; color: var(--text-2); border: 0; }
+.page-head #quick-theme:hover { color: var(--accent-deep); background: var(--accent-soft); }
+.brand-icon { border-radius: 12px; }
+#page-home .hero { background: linear-gradient(118deg,#175bca,#4385e6 60%,#83c9ff); isolation:isolate; }
+#page-home .hero-bg { width: 170px; height: 170px; inset: 10% 7% auto auto; transform: rotate(9deg); border-radius: 45px; box-shadow: 0 16px 35px #17256333; }
+#page-home .hero-content { background: none; color: white; padding: 32px; }
+#page-home .hero-title { font-size: 28px; letter-spacing: .5px; text-shadow: none; }
+#page-home .hero-desc { color: #f2f8ff; text-shadow: none; margin-bottom: 20px; }
+#page-home .hero-actions button { color: #1758b5; background: white; border: 0; }
+#page-home .home-ico { color: var(--accent-deep); }
+#page-home .home-ico svg { width: 24px; height: 24px; }
+#page-home .home-desc { font-size: 12px; }
+#page-uploader { display:flex; flex-direction:column; min-height:0; overflow:hidden; scrollbar-gutter:auto; padding-bottom:12px; }
+#page-uploader > .dl-layout { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 5px 8px 2px; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+#page-uploader .dl-main { flex:1 0 100%; width:100%; }
+#page-uploader .plat-panel { gap:14px; }
+#page-uploader #up-source { gap:12px; padding:13px 16px; display:flex; align-items:center; }
+.up-source-copy { display:flex; flex-direction:column; flex:0 1 auto; max-width:28%; min-width:88px; gap:4px; }
+#up-uploader-name { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:15px; }
+#up-source input { background:var(--bg); flex:1 1 190px; }
+#page-uploader select, #up-task-filter { color:var(--text-2); font:inherit; font-size:13px; padding:0 9px; background:var(--field); border:1px solid var(--border); border-radius:9px; min-width:0; height:36px; cursor:pointer; }
+#up-list-panel { background:none; padding:0; border:0; border-radius:0; box-shadow:none; backdrop-filter:none; }
+.up-filter { align-items:center; gap:9px; }
+.up-filter .viewbar { margin:0; padding:3px; gap:2px; background:var(--field); border-radius:10px; border:1px solid var(--border); }
+.up-filter .viewbar button { height:30px; box-shadow:none; background:transparent; border:0; padding:0 10px; }
+.up-filter .viewbar .selected, #up-missing[aria-pressed=true] { color:var(--accent-deep); background:var(--accent-soft); }
+#up-missing { height:36px; }
+.up-selection { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:9px 0; color:var(--text-2); font-size:12px; }
+.up-selection button { border:none; background:none; color:var(--accent-deep); padding:6px 8px; }
+.up-selection button:hover { background:var(--accent-soft); }
+.up-selection label { margin-left:5px; }
+#up-summary { margin:0 0 0 auto; color:var(--text-2); }
+#up-list { min-height:0; }
+#up-list .up-item { background:var(--card); border-radius:14px; transition:border-color .15s; }
+#up-list .up-item:hover { border-color:var(--accent); }
+#up-list .up-item:has(input[data-vid]:checked) { background:var(--selected); border-color:color-mix(in srgb,var(--accent) 60%,var(--border)); }
+#up-list .up-video-row { padding:12px 15px; gap:15px; }
+#up-list .up-video-row:hover { background:none; }
+.up-copy { flex:1; gap:6px; }
+.up-copy .up-video-meta { color:var(--secondary); }
+.up-cover { border-radius:9px; }
+.part-buttons { display:flex; gap:5px; flex-wrap:wrap; }
+.part-buttons button { border:1px solid var(--border); background:var(--field); color:var(--text-2); border-radius:7px; padding:4px 9px; font:12px inherit; font-family:inherit; font-size:12px; cursor:pointer; }
+.part-buttons button[aria-pressed=true] { border-color:var(--accent); color:var(--accent-deep); background:var(--accent-soft); font-weight:600; }
+.part-buttons button:hover { border-color:var(--accent); }
+.part-buttons .part-more { background:none; border-color:transparent; color:var(--accent-deep); }
+.up-parts { margin:0 15px 10px; padding:8px 0 0; border-top:1px solid var(--border); overflow-wrap:anywhere; }
+.saved-state { color:var(--accent-deep); font-size:12px; }
+.tileMode .saved-state { display:block; margin-top:6px; }
+#up-list.tileMode .up-video-row { padding:10px; }
+.tileMode .up-video-title { font-size:14px; }
+.tileMode .part-buttons button { padding-inline:6px; }
+.tileMode .up-video-row input[data-vid] { outline:2px solid white; border-radius:4px; }
+#page-uploader .dock { flex:none; position:static; padding:12px; margin-top:7px; }
+.dock #up-total { order:-1; margin:0 auto 0 0; font-size:13px; }
+.dock #up-fmt-row { order:-2; }
+.dock #up-download-btn { min-width:112px; }
+.dock .mode-pill { border-radius:9px; min-height:36px; }
+.dock .mode-pill.active { background:var(--accent-soft); }
+#center-main #up-log { margin:12px 0 18px; padding:12px; background:var(--accent-soft); border-radius:9px; }
+#center-main .side-head h3 { margin-right:auto; }
+#center-main .task-actions button { font-size:12px; color:var(--accent-deep); }
+#center-main .task-row { padding:15px; }
+@media(max-height:720px) {
+  .sidebar { padding-block:10px; }
+  .sidebar .brand { padding-bottom:8px; }
+  .sidebar .nav-item { padding-block:8px; }
+  .sidebar-bottom { gap:4px; }
+  .page-head { padding-block:14px; }
+}
+@media(max-width:1040px) {
+  #page-uploader .dl-main { flex:none; }
+  #page-uploader .dock { gap:6px; padding:9px; }
+  .up-selection { gap:3px; }
+  .dock #up-total { font-size:12px; }
+  #page-home .hero-bg { width:140px; height:140px; top:15%; }
+}
