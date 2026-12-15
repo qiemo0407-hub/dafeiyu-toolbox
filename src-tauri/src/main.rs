@@ -10,8 +10,10 @@ mod jobs;
 mod state;
 mod sys_cmds;
 
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use dafeiyu_core::tools;
 use dafeiyu_core::win32;
@@ -24,7 +26,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use state::AppState;
 
 const ICON_PNG: &[u8] = include_bytes!("../../ui/assets/AppIcon.png");
-const TRAY_TOOLTIP: &str = "大肥鱼工具箱 2.5.0";
+const TRAY_TOOLTIP: &str = "大肥鱼工具箱 3.2.1";
 
 /// 显示并聚焦主窗口（`showWindow`）。
 pub fn show_main_window(app: &AppHandle) {
@@ -40,7 +42,64 @@ pub fn pump_downloads(app: &AppHandle) {
     jobs::pump_downloads(app);
 }
 
+/// WebView2 在进程启动早期读取缓存目录配置。若旧的默认 profile 被占用或
+/// 残留锁，创建 WebView 会让应用直接 panic。因此未显式指定目录时，先用
+/// 独立目录重启自身，再由子进程创建 GUI。父进程短暂观察子进程，启动失败
+/// 时换一个新的缓存目录重试一次，避免一次异常退出后永久无法启动。
+fn spawn_webview_child(exe: &Path, profile: &Path) -> bool {
+    let Ok(mut child) = Command::new(exe)
+        .args(std::env::args_os().skip(1))
+        .env("WEBVIEW2_USER_DATA_FOLDER", profile)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return false;
+    };
+    let deadline = Instant::now() + Duration::from_secs(4);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.success(),
+            Ok(None) if Instant::now() >= deadline => return true,
+            Ok(None) => thread::sleep(Duration::from_millis(100)),
+            Err(_) => return true,
+        }
+    }
+}
+
+fn relaunch_with_webview_profile() -> bool {
+    if std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_some() {
+        return false;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") else {
+        return false;
+    };
+    let root = PathBuf::from(local_app_data).join("DafeiyuToolbox");
+    let profile = root.join("WebView2");
+    if spawn_webview_child(&exe, &profile) {
+        return true;
+    }
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|value| value.as_secs())
+        .unwrap_or_default();
+    let stale = root.join(format!("WebView2.stale-{stamp}"));
+    let retry_profile = if std::fs::rename(&profile, &stale).is_ok() {
+        profile
+    } else {
+        root.join(format!("WebView2-{stamp}"))
+    };
+    spawn_webview_child(&exe, &retry_profile)
+}
+
 fn main() {
+    if relaunch_with_webview_profile() {
+        return;
+    }
     tauri::Builder::default()
         // 单实例锁（对齐 main.js 的 requestSingleInstanceLock）：
         // 第二实例不建窗口，唤起已有实例的主窗口后自行退出。须最先注册，
@@ -157,6 +216,8 @@ fn main() {
             // 前端就绪上报（替代右键动作的 1.5 秒盲等）
             commands::frontend_ready,
             // UP 主批量下载
+            commands::uploader_saved,
+            commands::uploader_detail,
             commands::uploader_list,
         ])
         .run(tauri::generate_context!())

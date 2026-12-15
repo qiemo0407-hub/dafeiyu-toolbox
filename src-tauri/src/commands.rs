@@ -538,7 +538,45 @@ pub async fn frontend_ready(app: AppHandle, _st: State<'_, AppState>) -> Result<
     Ok(json!({ "ok": true }))
 }
 
+#[tauri::command]
+pub async fn uploader_saved(paths: Vec<String>) -> Result<Vec<bool>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        paths
+            .iter()
+            .map(|p| {
+                std::fs::metadata(p)
+                    .map(|m| m.is_file() && m.len() > 0)
+                    .unwrap_or(false)
+            })
+            .collect::<Vec<_>>()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
 // ---------------------------------------------------------------- UP 主列举
+
+#[tauri::command]
+pub async fn uploader_detail(id: String) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        static CLIENT: std::sync::OnceLock<reqwest::blocking::Client> = std::sync::OnceLock::new();
+        let key = if id.len()==12 && id.starts_with("BV") && id.bytes().all(|c| c.is_ascii_alphanumeric()) {
+            format!("bvid={id}")
+        } else {
+            let aid = id.trim_start_matches("av").parse::<u64>().map_err(|_| "视频编号无效".to_string())?;
+            format!("aid={aid}")
+        };
+        let client = CLIENT.get_or_init(reqwest::blocking::Client::new);
+        let response = client.get(format!("https://api.bilibili.com/x/web-interface/view?{key}"))
+            .header("Referer", "https://www.bilibili.com/")
+            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36")
+            .timeout(std::time::Duration::from_secs(8)).send().map_err(|e| e.to_string())?;
+        if matches!(response.status().as_u16(), 412 | 429 | 403) {return Ok(json!({"limited":true}));}
+        let body:Value = serde_json::from_str(&response.text().map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
+        if matches!(body["code"].as_i64(),Some(-412 | -352 | -799 | -403)){return Ok(json!({"limited":true}));}
+        let d=&body["data"];
+        Ok::<Value,String>(json!({"title":d["title"],"pages":d["pages"],"thumbnail":d["pic"],"duration":d["duration"],"view_count":d["stat"]["view"]}))
+    }).await.map_err(|e|e.to_string())?
+}
 
 /// `uploader:list`：贴 UP 主页链接 / UID，列出 TA 的投稿视频（flat 列表）。
 /// `limit`（`limit` 为 0 或缺省取全部）：前 N 条。带登录态（扫码 cookie 优先，

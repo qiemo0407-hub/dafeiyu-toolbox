@@ -32,3 +32,22 @@ Thumbs.db
 # tauri 构建生成的 schema 快照
 src-tauri/gen/
 
+# 本地测试、用户配置与发布附件
+**/target/
+/.cargo/config
+/.superpowers/
+/.test-tmp/
+/.cache/
+**/node_modules/
+/vendor/bin/
+/release-assets/
+*.exe
+*.dll
+*.zip
+*.log
+*.tmp
+*.lnk
+**/settings.json
+**/EBWebView/
+**/webview-*/
+

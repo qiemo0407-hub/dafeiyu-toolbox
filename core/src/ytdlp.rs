@@ -251,7 +251,7 @@ fn is_falsy(value: Option<&Value>) -> bool {
 // ---------------------------------------------------------------- UP 主列举
 
 /// 归一化 UP 主输入：`space.bilibili.com/123` / `space.bilibili.com/123/video` /
-/// 纯数字 UID / 带 http(s) 前缀 → `https://space.bilibili.com/123/video`。
+/// 纯数字 UID / 带 http(s) 前缀 / 带追踪参数或锚点 → `https://space.bilibili.com/123/video`。
 /// 非法输入返回 None。
 pub fn normalize_space_url(input: &str) -> Option<String> {
     let text = input.trim();
@@ -262,15 +262,24 @@ pub fn normalize_space_url(input: &str) -> Option<String> {
     if text.chars().all(|c| c.is_ascii_digit()) {
         return Some(format!("https://space.bilibili.com/{text}/video"));
     }
-    // 剥掉协议前缀
-    let rest = text
-        .strip_prefix("https://")
-        .or_else(|| text.strip_prefix("http://"))
-        .unwrap_or(text);
-    let rest = rest.trim_start_matches("www.");
+    // 剥掉协议前缀；浏览器复制出的空间链接常带 ?spm_id_from=... 等查询参数。
+    let rest = match text.split_once("://") {
+        Some((scheme, tail))
+            if scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https") =>
+        {
+            tail
+        }
+        Some(_) => return None,
+        None => text,
+    };
+    let rest = rest.split(['?', '#']).next().unwrap_or("");
+    let rest = match rest.get(..4) {
+        Some(prefix) if prefix.eq_ignore_ascii_case("www.") => &rest[4..],
+        _ => rest,
+    };
     let mut parts = rest.split('/').filter(|p| !p.is_empty());
     let host = parts.next()?;
-    if host != "space.bilibili.com" {
+    if !host.eq_ignore_ascii_case("space.bilibili.com") {
         return None;
     }
     let uid = parts.next()?;
@@ -285,6 +294,7 @@ pub fn normalize_space_url(input: &str) -> Option<String> {
 pub struct UploaderVideo {
     pub id: String,
     pub title: String,
+    pub thumbnail: Option<String>,
     pub url: String,
     pub duration: Option<f64>,
     pub view_count: Option<i64>,
@@ -303,7 +313,7 @@ pub fn list_uploader_videos(
         "不是有效的 UP 主页链接。支持 space.bilibili.com/数字ID 或纯数字 UID".to_string()
     })?;
     // extra 参数里有运行期拼接项（条数范围），用 String 存再借引用传给 run_probe
-    let range = limit.map(|n| format!("1:{}", n + 1));
+    let range = limit.map(|n| format!("1:{n}"));
     let mut extra: Vec<String> = vec!["--flat-playlist".to_string()];
     if let Some(range) = &range {
         extra.push("--playlist-items".to_string());
@@ -335,6 +345,10 @@ pub fn list_uploader_videos(
                 continue;
             }
             videos.push(UploaderVideo {
+                thumbnail: entry
+                    .get("thumbnail")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
                 url: entry
                     .get("url")
                     .and_then(Value::as_str)
@@ -600,8 +614,28 @@ mod tests {
             normalize_space_url("space.bilibili.com/946974").as_deref(),
             Some("https://space.bilibili.com/946974/video")
         );
+        // 浏览器复制的链接常带查询参数 / 锚点，不能把 UID 后的参数当成数字校验。
+        assert_eq!(
+            normalize_space_url("https://space.bilibili.com/946974?spm_id_from=333.1007.0.0")
+                .as_deref(),
+            Some("https://space.bilibili.com/946974/video")
+        );
+        assert_eq!(
+            normalize_space_url("https://space.bilibili.com/946974/video?tid=0#reply").as_deref(),
+            Some("https://space.bilibili.com/946974/video")
+        );
+        // 域名与协议不区分大小写。
+        assert_eq!(
+            normalize_space_url("HTTPS://WWW.SPACE.BILIBILI.COM/946974/").as_deref(),
+            Some("https://space.bilibili.com/946974/video")
+        );
         // 非法输入
         assert_eq!(normalize_space_url(""), None);
+        assert_eq!(normalize_space_url("ftp://space.bilibili.com/946974"), None);
+        assert_eq!(
+            normalize_space_url("https://space.bilibili.com.evil.example/946974"),
+            None
+        );
         assert_eq!(
             normalize_space_url("https://www.bilibili.com/video/BV1xx"),
             None

@@ -202,6 +202,8 @@
 
     bpmDetect: (path) => call("bpm:detect", path),
 
+    uploaderSaved: (paths) => invoke("uploader_saved", {paths}),
+    uploaderDetail: (id) => invoke("uploader_detail", { id }),
     uploaderList: (input, limit) => invoke("uploader_list", { input, limit: limit || null }),
 
     selectDir: () => call("dialog:selectDir"),

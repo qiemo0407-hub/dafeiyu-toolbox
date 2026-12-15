@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'">
-  <title>大肥鱼工具箱 2.5.0</title>
+  <title>大肥鱼工具箱 3.2.1</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="settings-center.css">
 </head>
 <body>
   <div id="app">
@@ -14,21 +15,22 @@
         <img class="brand-icon" src="assets/AppIcon.png" alt="">
         <div class="brand-text">
           <div class="brand-name">大肥鱼工具箱</div>
-          <div class="brand-ver">v2.5.0 · Windows</div>
+          <div class="brand-ver">v3.2.1 · Windows</div>
         </div>
       </div>
 
       <div class="nav-group">
-        <div class="nav-label">工具</div>
         <button class="nav-item active" data-page="home">
           <span class="nav-ico">🏠</span> 首页
         </button>
+        <div class="nav-label">视频素材</div>
         <button class="nav-item" data-page="parse">
           <span class="nav-ico">🔗</span> 视频解析
         </button>
         <button class="nav-item" data-page="uploader">
           <span class="nav-ico">👤</span> UP 主批量
         </button>
+        <div class="nav-label">本地工具</div>
         <button class="nav-item" data-page="extract">
           <span class="nav-ico">🎵</span> 音频提取
         </button>
@@ -50,7 +52,7 @@
         <button id="login-btn" class="login-btn">扫码登录 B 站</button>
         <div id="login-hint" class="login-hint">登录后可下 1080P / 4K</div>
         <div id="login-user" class="login-user" hidden></div>
-        <button id="settings-btn" class="side-link">⚙️ 设置</button>
+        <button class="nav-item" data-page="center"><span class="nav-ico"></span> 下载中心</button><button id="settings-btn" class="side-link">⚙️ 设置</button>
         <button id="open-dir-btn" class="side-link">📂 下载目录</button>
       </div>
     </aside>
@@ -62,25 +64,19 @@
           <h1 id="page-title">首页</h1>
           <p id="page-subtitle">全本地 · 开箱即用</p>
         </div>
-        <div id="page-badge" class="page-badge">✓ 下载引擎就绪</div>
+        <button class="btn-mini" id="quick-theme">切换主题</button><button class="btn-mini" data-goto="center">下载中心</button><div id="page-badge" class="page-badge">✓ 下载引擎就绪</div>
       </header>
 
       <!-- ============ 首页 ============ -->
       <section class="page" id="page-home">
         <div class="hero card-img">
-          <img class="hero-bg" src="assets/hero.jpg" alt="">
+          <img class="hero-bg" src="assets/AppIcon.png" alt="">
           <div class="hero-content">
-            <div class="hero-badge">✨ 大肥鱼工具箱 2.5.0 · 开箱即用</div>
-            <h2 class="hero-title">把视频素材装进本地</h2>
-            <p class="hero-desc">
-              B站视频下载、音轨提取、格式转换、BPM 测速，引擎随包内置，
-              全程本机运行。
-            </p>
+            <h2 class="hero-title">大肥鱼工具箱</h2>
+            <p class="hero-desc">视频素材、音频处理与混音工具</p>
             <div class="hero-actions">
-              <button class="btn-primary" data-goto="parse">🔗 视频解析</button>
-              <button class="btn-ghost" data-goto="convert">🔄 格式转换</button>
-              <button class="btn-ghost" data-goto="bpm">🥁 测 BPM</button>
-              <button class="btn-ghost" data-goto="mix">🎚 混音助手</button>
+              <button class="btn-ghost" data-goto="uploader">打开 UP 主批量下载 →</button>
+              <button class="btn-ghost" data-goto="center">下载中心</button>
             </div>
           </div>
         </div>
@@ -261,48 +257,57 @@
           <div class="dl-main">
             <div class="plat-panel">
               <!-- UP 主链接输入 -->
-              <div class="input-row">
-                <input id="up-input" type="text" placeholder="粘贴 UP 主页链接（space.bilibili.com/数字ID）或纯数字 UID" spellcheck="false">
-                <button id="up-list-btn" class="btn-primary">列出视频</button>
-              </div>
-
-              <!-- 加载范围 -->
-              <div class="opt-row">
-                <span>首次加载：</span>
-                <select id="up-limit">
+              <div class="input-row" id="up-source">
+                <div class="up-source-copy"><b id="up-uploader-name">UP 主投稿</b><span id="up-count" class="dir-label"></span></div>
+                <input id="up-input" type="text" aria-label="UP 主空间链接或 UID" placeholder="粘贴 UP 空间链接或纯数字 UID" spellcheck="false">
+                <select id="up-limit" aria-label="加载范围" title="首次加载的投稿数量">
                   <option value="25">前 25 条（更快）</option>
                   <option value="50">前 50 条</option>
                   <option value="100">前 100 条</option>
                   <option value="0" selected>全部投稿</option>
                 </select>
-                <span id="up-count" class="dir-label"></span>
+                <button id="up-list-btn" class="btn-primary">列出视频</button>
+              </div>
+
+              <div id="up-empty" class="card up-empty">
+                <div class="empty-ico">🎬</div>
+                <div class="up-empty-title">等待加载 UP 主视频</div>
+                <div class="empty-steps">粘贴空间链接或 UID，点击「列出视频」后在这里勾选</div>
               </div>
 
               <div id="up-msg" class="probe-msg" hidden></div>
 
               <!-- 视频列表 -->
               <div class="panel card" id="up-list-panel" hidden>
-                <div class="side-head">
-                  <h3 id="up-uploader-name">视频列表</h3>
-                  <div>
-                    <button id="up-check-all" class="btn-mini">全选</button>
-                    <button id="up-check-none" class="btn-mini">全不选</button>
-                    <button id="up-check-recent" class="btn-mini">只选最近 10 条</button>
-                  </div>
+                <div class="input-row up-filter">
+                  <input type="text" id="up-find" aria-label="搜索投稿" placeholder="搜索标题或 BV 号">
+                  <select aria-label="按标题分类" id="up-kind"><option value="">全部分类</option><option>角色PV</option><option>角色演示</option><option>版本PV</option><option>剧情动画</option><option>音乐MV</option><option>前瞻直播</option><option>其他</option></select>
+                  <button class="btn-mini" id="up-missing" title="根据批量下载历史和文件是否存在判断，区分格式、画质上限及目录" aria-pressed="false">未下载</button>
+                  <div class="viewbar"><button class="btn-mini" id="rows">列表</button><button class="btn-mini" id="tiles">网格</button></div>
                 </div>
+                <div class="up-selection">
+                  <button id="up-check-all" class="btn-mini">全选</button>
+                  <button id="up-check-none" class="btn-mini">全不选</button>
+                  <button class="btn-mini" id="invert">反选</button>
+                  <button id="up-check-recent" class="btn-mini">最近 10 条</button>
+                  <label class="radio"><input type="checkbox" checked id="up-skip">跳过重复</label>
+                  <label class="radio"><input type="checkbox" id="up-organize">分类归档</label>
+                  <div id="up-summary" aria-live="polite" title="只处理筛选后可见的勾选项；标题按需加载，可清除筛选后继续滚动"></div>
+                </div>
+                <div id="up-no-match" class="empty" hidden>没有符合条件的投稿。试试切换分类或清除搜索条件。</div>
                 <div id="up-list" class="task-list up-video-list"></div>
                 <div class="opt-row">
-                  <span>下载内容：</span>
-                  <button class="mode-pill active" id="up-mode-video">🎬 下载视频</button>
-                  <button class="mode-pill" id="up-mode-audio">🎧 只要音频</button>
+                  <select id="up-strategy" title="更改策略会重置各投稿的单独选择" aria-label="分 P 策略"><option value="first">仅第 1 P</option><option value="zh">中文优先</option><option value="all">全部分 P</option><option value="manual">手动选择</option></select>
+                  <select id="up-quality" title="受设置中最高画质限制" aria-label="画质上限"><option value="">最高画质</option><option value="1080">1080P</option><option value="720">720P</option></select><button class="mode-pill active" id="up-mode-video">视频</button>
+                  <button class="mode-pill" id="up-mode-audio">音频</button>
                 </div>
-                <div class="audio-fmt-row up-fmt-row" hidden>
+                <div id="up-fmt-row" class="audio-fmt-row up-fmt-row" hidden>
                   <button class="fmt-pill active" data-ufmt="m4a">M4A<small>优先直拷</small></button>
                   <button class="fmt-pill" data-ufmt="original">原始音频<small>不重编码</small></button>
                   <button class="fmt-pill" data-ufmt="mp3">MP3<small>320k</small></button>
                   <button class="fmt-pill" data-ufmt="wav">WAV<small>PCM</small></button>
                 </div>
-                <button id="up-download-btn" class="btn-primary btn-big" disabled>下载选中的 0 条视频</button>
+                <strong id="up-total">已选 0 条</strong><button id="up-download-btn" class="btn-primary btn-big" disabled>下载选中的 0 条视频</button>
               </div>
             </div>
           </div>
@@ -311,8 +316,10 @@
           <div class="dl-side card">
             <div class="side-head">
               <h3>下载任务</h3>
-              <button id="up-clear-tasks-btn" class="btn-mini">清理已完成</button>
+              <select id="up-task-filter" aria-label="筛选下载任务"><option value="">全部</option><option value="running">下载中</option><option value="queued">排队中</option><option value="finished">已完成</option><option value="failed">失败</option><option value="cancelled">已取消</option></select>
+              <button id="up-clear-tasks-btn" class="btn-mini">清理已结束</button>
             </div>
+            <details id="up-log"><summary>批量下载历史</summary><div id="up-log-items"></div></details>
             <div id="up-task-list" class="task-list">
               <div class="empty">
                 <div class="empty-ico">📥</div>
@@ -333,6 +340,7 @@
             <button class="fmt-pill active" data-xfmt="m4a">M4A<small>直拷 · 秒出</small></button>
             <button class="fmt-pill" data-xfmt="mp3">MP3<small>320k</small></button>
             <button class="fmt-pill" data-xfmt="wav">WAV<small>无损</small></button>
+            <button class="fmt-pill" data-xfmt="flac">FLAC<small>无损压缩</small></button>
           </div>
           <div class="opt-row">
             <label class="radio">
@@ -544,56 +552,28 @@
         </div>
       </section>
 
-    </main>
-  </div>
-
-  <!-- 登录弹窗 -->
-  <div id="login-modal" class="modal" hidden>
-    <div class="modal-card">
-      <h3>B 站扫码登录</h3>
-      <div class="qr-wrap">
-        <img id="qr-img" src="" alt="二维码">
-        <div id="qr-status" class="qr-status">正在生成二维码…</div>
-        <div id="qr-countdown" class="qr-countdown"></div>
-      </div>
-      <p class="qr-tip">用 B 站手机客户端扫这个码，登录后可解析 1080P / 4K / 8K。</p>
-      <button id="login-close-btn" class="btn-mini">关闭</button>
-    </div>
-  </div>
-
-  <!-- 设置弹窗 -->
-  <div id="settings-modal" class="modal" hidden>
-    <div class="modal-card settings-card">
-      <div class="settings-title-row">
-        <h3>设置</h3>
-        <span>所有选项自动保存</span>
-      </div>
-      <div class="settings-body">
-        <section class="settings-group">
+    <section class="page" id="page-center" hidden><div class="card" id="center-main"></div></section><section id="page-settings" class="page" hidden><div class="sc-top"><button class="btn-mini" id="settings-close-btn">← 返回</button><input type="search" id="sc-search" placeholder="搜索设置 · Ctrl K" aria-label="搜索设置"><span role="status" id="sc-status">已加载</span><button class="btn-mini" id="sc-retry" hidden>重试</button></div><div id="sc-error" role="alert" hidden></div>
+<div class="sc-split"><nav id="sc-nav" aria-label="设置分类"></nav><div id="sc-scroll"><div class="sc-hero"><div><h2 id="sc-title"></h2><p id="sc-intro"></p></div><svg viewBox="0 0 302 134" fill="none" aria-hidden="true"><defs><linearGradient id="sw" x1=".4" x2=".8" y1="0" y2="1"><stop stop-color="#77c9ff"/><stop offset="1" stop-color="#3272ed"/></linearGradient><linearGradient id="movie" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#5cafff"/><stop offset="1" stop-color="#2553d3"/></linearGradient><linearGradient id="bub" x1="0" y1="1" x2=".8" y2="0"><stop stop-color="#3487de"/><stop offset="1" stop-color="#7ee4f9"/></linearGradient><filter id="shadow" x="-40%" y="-50%" width="200%" height="220%"><feDropShadow dx="1" dy="7" stdDeviation="7" flood-color="#224db6" flood-opacity=".24"/></filter></defs><circle cx="237" cy="96" r="93" fill="#76afff" opacity=".13"/><circle cx="235" cy="98" r="74" stroke="#fff" opacity=".6"/><path d="M0 134Q54 61 137 90T302 31V134" fill="url(#sw)" opacity=".12"/><path d="M7 113C100 38 133 143 270 52L319 25" stroke="#fff" opacity=".7"/><g filter="url(#shadow)"><g transform="translate(122 36) rotate(-13)"><rect width="108" height="72" rx="15" fill="#bedbff" stroke="#f7fcff" stroke-width="2"/><rect x="10" y="9" width="88" height="5" rx="2" fill="#f1f8ff"/></g><g transform="translate(103 34) rotate(6)"><rect width="112" height="73" rx="15" fill="url(#movie)" stroke="#ffffff" stroke-opacity=".8" stroke-width="2"/><rect x="10" y="10" width="5" height="5" rx="2" fill="#fff" opacity=".65"/><rect x="19" y="10" width="5" height="5" rx="2" fill="#fff" opacity=".65"/><circle cx="56" cy="36" r="21" fill="#fff" opacity=".2"/><path d="M51 26Q49 25 49 29V44Q49 48 52 46L65 38Q68 36 65 34Z" fill="white"/></g><g transform="translate(196 65) rotate(-8)"><rect width="43" height="43" rx="13" fill="url(#bub)" stroke="#ecfeff" stroke-width="2"/><path d="M21 10v17m-7-6 7 7 7-7M13 33h16" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/></g></g><path fill="#559bfa" d="M77 36l3 8 8 3-8 3-3 9-3-9-9-3 9-3zM253 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><circle cx="85" cy="87" r="5" fill="#92c9fa"/><circle cx="236" cy="51" r="4" fill="#fff"/><path d="M267 95l9-5 4 9m-42 17 6 4 4-6" stroke="#fff" stroke-width="2" opacity=".9"/></svg></div><div id="sc-groups"><section class="settings-group">
           <h4>常规</h4>
           <div class="setting-row">
-            <label>建立任务后继续停留首页</label>
-            <div class="setting-ctrl"><input id="set-stay-after-task" type="checkbox"><span class="setting-note">关闭后，加入队列会自动定位到任务列表</span></div>
+            <label>加入下载任务后留在当前页</label>
+            <div class="setting-ctrl"><input id="set-stay-after-task" type="checkbox"><span class="setting-note">关闭后跳转到下载中心</span></div>
           </div>
           <div class="setting-row">
-            <label>最小化自动隐藏</label>
-            <div class="setting-ctrl"><input id="set-minimize-tray" type="checkbox"><span class="setting-note">最小化到系统托盘</span></div>
+            <label>最小化或关闭时进入托盘</label>
+            <div class="setting-ctrl"><input id="set-minimize-tray" type="checkbox"><span class="setting-note">从托盘菜单退出程序</span></div>
           </div>
           <div class="setting-row">
             <label>在桌面创建快捷方式</label>
             <div class="setting-ctrl"><button id="create-shortcut-btn" class="btn-mini">创建</button></div>
           </div>
-        </section>
-
-        <section class="settings-group">
+        </section><section class="settings-group">
           <h4>监控与提示</h4>
           <div class="setting-row"><label>监控剪贴板</label><div class="setting-ctrl"><input id="set-clipboard-monitor" type="checkbox"><span class="setting-note">识别 B 站视频地址</span></div></div>
           <div class="setting-row"><label>检测到视频地址后自动弹出并解析</label><div class="setting-ctrl"><input id="set-auto-probe" type="checkbox"></div></div>
           <div class="setting-row"><label>下载完成后，弹出提示框</label><div class="setting-ctrl"><input id="set-notify" type="checkbox"></div></div>
           <div class="setting-row"><label>下载完成后，播放提示音</label><div class="setting-ctrl"><input id="set-sound" type="checkbox"></div></div>
-        </section>
-
-        <section class="settings-group">
+        </section><section class="settings-group">
           <h4>下载（B 站）</h4>
           <div class="setting-row">
             <label>最大同时下载任务数</label>
@@ -606,7 +586,7 @@
           <div class="setting-row">
             <label>下载限速</label>
             <div class="setting-ctrl setting-wrap">
-              <div><input id="set-rate-limit" type="number" min="0" step="1"><span class="setting-note">KB/s，0 表示不限速，新任务生效</span></div>
+              <div><input id="set-rate-limit" type="number" min="0" max="1048576" step="1"><span class="setting-note">KB/s，0 表示不限速，新任务生效</span></div>
               <div class="settings-pills">
                 <button class="btn-mini rate-preset" data-rate="0">不限制</button>
                 <button class="btn-mini rate-preset" data-rate="1024">1MB/S</button>
@@ -639,19 +619,23 @@
               <span id="set-download-dir-size" class="setting-note">已占用：计算中…</span>
             </div>
           </div>
-        </section>
-
-        <section class="settings-group">
-          <h4>转换与资源管理器</h4>
+        </section><section class="settings-group"><h4>UP 主批量下载</h4>
+<div class="setting-row"><label>默认分 P 策略</label><div class="setting-ctrl setting-wrap"><select id="pref-strategy"><option value="first">仅第 1 P</option><option value="zh">中文优先</option><option value="all">全部分 P</option><option value="manual">手动选择</option></select><span class="setting-note">中文优先根据标题判断，无法判断时需手动选择。</span></div></div>
+<div class="setting-row"><label>默认视图</label><div class="setting-ctrl"><select id="pref-view"><option value="last">记住上次</option><option value="rows">列表</option><option value="tiles">网格</option></select></div></div>
+<div class="setting-row"><label>跳过重复任务</label><div class="setting-ctrl"><input id="pref-skip" type="checkbox"><span class="setting-note">匹配分 P、目标画质、格式及保存位置。</span></div></div>
+<div class="setting-row"><label>按分类建立文件夹</label><div class="setting-ctrl"><input id="pref-group" type="checkbox"><span class="setting-note">按标题归档，文件名前标注 P 编号。</span></div></div></section><section class="settings-group">
+          <h4>转换与资源管理器</h4><div class="setting-row"><label>音频提取格式</label><div class="setting-ctrl"><select id="pref-extract"><option value="m4a">M4A</option><option value="mp3">MP3 320k</option><option value="wav">WAV</option><option value="flac">FLAC</option></select></div></div>
+<div class="setting-row"><label>提取到源文件目录</label><div class="setting-ctrl"><input id="pref-same" type="checkbox"></div></div>
+<div class="setting-row"><label>指定提取目录</label><div class="setting-ctrl setting-wrap"><button class="btn-mini" id="pref-out">选择目录</button><span class="setting-note" id="pref-path"></span></div></div>
+<div class="setting-row"><label>按歌曲信息命名</label><div class="setting-ctrl"><input type="checkbox" id="pref-rename"></div></div>
+<div class="setting-row"><label>同时导出歌曲封面</label><div class="setting-ctrl"><input type="checkbox" id="pref-cover"></div></div>
           <div class="setting-row"><label>在文件右键菜单中显示一键提取音频文件</label><div class="setting-ctrl"><input id="set-context-extract" type="checkbox"></div></div>
           <div class="setting-row"><label>在文件右键菜单中显示转码为 MP4 文件</label><div class="setting-ctrl"><input id="set-context-convert-mp4" type="checkbox"></div></div>
           <p class="settings-group-note">开启后，可在资源管理器右键文件，自动打开工具箱并处理选中文件。仅写入当前用户配置，无需管理员权限。</p>
-        </section>
-
-        <section class="settings-group">
+        </section><section class="settings-group">
           <h4>外观</h4>
           <div class="setting-row"><label for="set-theme">界面主题</label><div class="setting-ctrl"><select id="set-theme"><option value="light">白天</option><option value="dark">夜间</option></select><span class="setting-note">切换后立即生效，重启后保留</span></div></div>
-          <div class="setting-row"><label>不显示广告 / 推广内容</label><div class="setting-ctrl"><input id="set-hide-promotions" type="checkbox"><span class="setting-note">隐藏首页插画与小贴士</span></div></div>
+          <div class="setting-row"><label>隐藏首页插画与小贴士</label><div class="setting-ctrl"><input id="set-hide-promotions" type="checkbox"><span class="setting-note">隐藏首页插画与小贴士</span></div></div>
           <div class="setting-row"><label>背景遮罩透明度</label><div class="setting-ctrl"><input id="set-background-overlay" type="range" min="0" max="100" step="1"><span id="background-overlay-value" class="range-value">20%</span></div></div>
           <div class="setting-row"><label>卡片毛玻璃等级</label><div class="setting-ctrl"><input id="set-card-blur" type="range" min="0" max="24" step="1"><span id="card-blur-value" class="range-value">10</span></div></div>
           <div class="setting-row">
@@ -661,21 +645,32 @@
               <span id="background-name" class="setting-note">当前使用默认背景</span>
             </div>
           </div>
-        </section>
-
-        <section class="settings-group">
+        </section><section class="settings-group">
           <h4>账号与引擎</h4>
-          <div class="setting-row" id="set-login-row"><label>B 站账号</label><div class="setting-ctrl"><span id="set-login-state">未登录</span><button id="set-logout-btn" class="btn-mini" hidden>退出登录</button></div></div>
-          <div class="setting-row"><label>引擎</label><div class="setting-ctrl"><span id="set-engines" class="engine-state">检测中…</span></div></div>
+          <div class="setting-row" id="set-login-row"><label>B 站账号</label><div class="setting-ctrl"><span id="set-login-state">未登录</span><button id="pref-login" class="btn-mini">扫码登录</button><button id="set-logout-btn" class="btn-mini" hidden>退出登录</button></div></div>
+          <div class="setting-row"><label>引擎</label><div class="setting-ctrl"><button class="btn-mini" id="pref-engine">检查引擎</button><span id="set-engines" class="engine-state">检测中…</span></div></div>
           <div class="setting-row"><label>技术方案</label><div class="setting-ctrl"><button id="set-tech-doc-btn" class="btn-mini">查看技术方案</button><span class="setting-note">本软件的工程架构拆解</span></div></div>
-        </section>
+        </section></div><div id="sc-empty" class="card" hidden>没有找到相关设置。试试“画质”“目录”或“分 P”。</div><div id="sc-example" class="card"><b>效果预览 · 4P 示例</b><strong id="sc-number"></strong><div class="sc-example-body"><div class="thumb" title="示例插画，不是视频原封面"><svg viewBox="0 0 320 180" aria-hidden="true"><defs><linearGradient id="sky" x1="0" x2=".2" y2="1"><stop stop-color="#132968"/><stop offset=".45" stop-color="#5467c5"/><stop offset=".77" stop-color="#f7a9b2"/><stop offset="1" stop-color="#ffe6ad"/></linearGradient><linearGradient id="lake" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#e7b2dd"/><stop offset="1" stop-color="#3a5eac"/></linearGradient></defs><path fill="url(#sky)" d="M0 0h320v180H0z"/><circle cx="194" cy="63" r="39" fill="#fffedb" opacity=".12"/><circle cx="194" cy="63" r="28" fill="#fff8df"/><path d="M22 56l89-39-74 38zM234 55l46-20-38 20Z" fill="#fff" opacity=".55"/><path d="M0 96L79 65l63 39 17-8 16 5 52-26 25 11 68-34v79H0" fill="#756db9"/><path d="M0 68l74 40 22-15 64 27 50-6 77-44 33 6v71H0" fill="#424f96"/><path d="M0 118h320v62H0z" fill="url(#lake)"/><path d="M0 102l101 21-42 9 69 10L0 161zm320-1-39 12-51 19 61 4-96 23 125 20z" fill="#283c78"/><path d="M0 180v-44l108 19 69 25zm320 0v-53l-76 24-62 29zM30 138V43L7 84h12L1 115h57L41 87h12L30 43zm250 8V85l-20 48h40l-20-48z" fill="#142955"/><path d="M165 124h62m-56 7h39m-55 10h51m-39 10h22M38 21h7m-3-3v7m66 23h7m-4-4v8m140-39h8m-4-4v8" stroke="#fff8dd" stroke-width="2" stroke-linecap="round"/><g fill="white"><circle cx="21" cy="37" r="2"/><circle cx="84" cy="31" r="2"/><circle cx="210" cy="17" r="1.6"/><circle cx="279" cy="64" r="2"/><circle cx="152" cy="42" r="2"/><circle cx="136" cy="23" r="1.3"/></g></svg><time>04:50</time></div><div><b>《原神》安娜丝塔夏角色 PV ——「一夜安眠」</b><p class="setting-note">选择示例语言，仅用于演示，不会下载视频。</p><div id="sc-parts"></div></div></div><small id="sc-example-path"></small></div><div class="sc-foot"><button class="btn-mini" id="sc-reset">恢复本页默认值</button></div></div></div>
+<dialog id="sc-dialog"><h3 id="sc-confirm"></h3><p>恢复当前分类的偏好，不清除账号、背景图、下载历史或个人文件。右键菜单请单独修改。</p><button id="sc-cancel" class="btn-mini">取消</button> <button id="sc-yes" class="btn-primary">恢复默认</button></dialog></section></main>
+  </div>
+
+  <!-- 登录弹窗 -->
+  <div id="login-modal" class="modal" hidden>
+    <div class="modal-card">
+      <h3>B 站扫码登录</h3>
+      <div class="qr-wrap">
+        <img id="qr-img" src="" alt="二维码">
+        <div id="qr-status" class="qr-status">正在生成二维码…</div>
+        <div id="qr-countdown" class="qr-countdown"></div>
       </div>
-      <button id="settings-close-btn" class="btn-primary settings-done">完成</button>
+      <p class="qr-tip">用 B 站手机客户端扫这个码，登录后可解析 1080P / 4K / 8K。</p>
+      <button id="login-close-btn" class="btn-mini">关闭</button>
     </div>
   </div>
 
+  <!-- 设置弹窗 -->
   <script src="shim.js"></script>
-  <script src="renderer.js"></script>
-  <script src="uploader.js"></script>
-</body>
+  <script src="settings-save.js"></script><script src="parts-policy.js"></script><script src="renderer.js"></script>
+  <script src="uploader.js"></script><script src="fluent.js"></script>
+<script src="settings-center.js"></script></body>
 </html>
