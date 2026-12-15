@@ -6,6 +6,16 @@
 
 [下载与历史版本](https://github.com/qiemo0407-hub/dafeiyu-toolbox/releases) · [更新记录](CHANGELOG.md) · [Windows 构建说明](docs/BUILD-WINDOWS.md)
 
+## 界面预览
+
+[![UP 主批量下载页，网格展示视频封面、时长、语言选项和已选任务](docs/screenshots/uploader.png)](docs/screenshots/uploader.png)
+
+| 工具箱首页 | 设置中心 |
+| :---: | :---: |
+| [![首页的下载、音频和混音工具入口](docs/screenshots/home.png)](docs/screenshots/home.png) | [![设置中心的分 P 策略、网格视图、去重与归档选项](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
+
+点击图片可查看原图。截图取自 3.2.1 前端的离线预览，投稿、封面和播放量均为演示数据。
+
 ## 本版变化
 
 - **封面恢复显示**。列表和网格会优先加载可视区域附近的封面。滚动浏览时，远处的投稿按需加载。
